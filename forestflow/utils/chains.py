@@ -118,9 +118,8 @@ def load_Arinyo_chains(
     Parameters
     ----------
     archive : object
-        Archive associated with the requested fit. In the all-training-data
-        branch, the historical implementation instead reads ``Archive3D``
-        from module/global scope.
+        Archive of the fits; its ``training_data`` lists the snapshots loaded
+        when ``sim_label`` is omitted.
     folder_chains : path-like, default="/pscratch/sd/l/lcabayol/P3D/p3d_fits_new/"
         Directory containing ``.npz`` files with a ``chain`` array.
     sim_label : str, optional
@@ -156,7 +155,7 @@ def load_Arinyo_chains(
     print("Loading Arinyo chains")
 
     if sim_label == None:
-        training_data = Archive3D.training_data
+        training_data = archive.training_data
 
         # Initialize array to store Arinyo model chains
         chains = np.zeros(shape=(len(training_data), chain_samp, 8))

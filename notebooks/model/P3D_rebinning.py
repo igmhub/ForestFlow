@@ -60,9 +60,9 @@ n_mu_bins_broad = 4
 max_discrete_modes = 256
 fine_factor = 4
 
-k_iMpc_native = simulation["k3d_Mpc"]
+k_iMpc_native = simulation["k3d_iMpc"]
 mu_native = simulation["mu3d"]
-P3D_data_native_Mpc = simulation["p3d_Mpc"]
+P3D_data_native_Mpc = simulation["P3D_Mpc"]
 k_mask = np.isfinite(k_iMpc_native[:, 0]) & (k_iMpc_native[:, 0] <= k_max_iMpc)
 k_iMpc_native = k_iMpc_native[k_mask]
 mu_native = mu_native[k_mask]

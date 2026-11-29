@@ -55,7 +55,7 @@ input_params = {
     "kF_Mpc": 14.191866950067904,
 }
 z = 3.0
-kpar_Mpc = np.geomspace(0.02, 5.0, 80)
+kpar_iMpc = np.geomspace(0.02, 5.0, 80)
 
 emulator = P3DEmulator(key="forest_mpg_cinn", compile_model=True)
 arinyo_model = ArinyoModel(cosmology.Cosmology())
@@ -74,7 +74,7 @@ def p1d_from_arinyo(arinyo_parameters, integrator):
     return integrator(
         linear,
         z,
-        kpar_Mpc,
+        kpar_iMpc,
         arinyo_model.P3D_Mpc_k_mu,
         arinyo_parameters,
     )
@@ -115,7 +115,7 @@ for ii, nrealizations in enumerate((30000, 3000, 1000, 500)):
         )
         # p1ds[_, :] = p1d_from_arinyo(arinyo, P1DIntegrator(n_k_perp=99))
         # plt.plot(
-        #     kpar_Mpc,
+        #     kpar_iMpc,
         #     p1ds[_, :] / reference_p1d[0] - 1,
         #     color="C"+str(ii),
         #     alpha=0.5
@@ -172,7 +172,7 @@ for method, node_counts in quadrature_grids.items():
         seconds = perf_counter() - start
 
         plt.plot(
-            kpar_Mpc,
+            kpar_iMpc,
             p1d[0] / reference_p1d[0] - 1,
             alpha=0.5,
             label=method + "_" + str(n_k_perp)

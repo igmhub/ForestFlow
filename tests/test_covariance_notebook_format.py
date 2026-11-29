@@ -21,8 +21,8 @@ def test_covariance_notebook_saves_native_npy_mapping(tmp_path):
     scope = dict(
         np=np, Path=Path, save_data=True, emulator_label="forest_mpg_cinn",
         forestflow=SimpleNamespace(__file__=str(tmp_path / "forestflow/__init__.py")),
-        zz=zz, k_Mpc=k, cov_k=np.eye(3), cov_zk=covariance,
-        p1d_Mpc_orig=powers, p1d_Mpc_sm=powers, p1d_Mpc_emu=powers,
+        zz=zz, k_iMpc=k, cov_k=np.eye(3), cov_zk=covariance,
+        P1D_Mpc_orig=powers, P1D_Mpc_sm=powers, P1D_Mpc_emu=powers,
         rel_diff=powers, mask=np.ones((4, 2), dtype=bool),
     )
     exec(compile(ast.Module(body=[save_cell], type_ignores=[]), str(path), "exec"), scope)
@@ -30,9 +30,9 @@ def test_covariance_notebook_saves_native_npy_mapping(tmp_path):
     saved = np.load(output, allow_pickle=True).item()
     assert isinstance(saved, dict)
     np.testing.assert_array_equal(saved["zz_zk"], [2., 2., 2., 3., 3., 3.])
-    np.testing.assert_array_equal(saved["k_Mpc_zk"], [.1, .2, .3, .1, .2, .3])
+    np.testing.assert_array_equal(saved["k_iMpc_zk"], [.1, .2, .3, .1, .2, .3])
     np.testing.assert_array_equal(saved["cov_zk"], covariance)
-    np.testing.assert_array_equal(saved["p1d_Mpc_emu"], powers)
-    np.testing.assert_array_equal(saved["k_Mpc_k"], k)
+    np.testing.assert_array_equal(saved["P1D_Mpc_emu"], powers)
+    np.testing.assert_array_equal(saved["k_iMpc_k"], k)
     assert saved["cov_zk"].shape == (len(saved["zz_zk"]),) * 2
     assert not output.with_suffix(".npz").exists()

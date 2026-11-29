@@ -86,8 +86,8 @@ for ii in range(len(central)):
     for par in par_merge:
         tar[par] = 0.5 * (_cen[par] + _seed[par])
 
-    tar["p1d_Mpc"] = (_cen["mF"]**2 * _cen["p1d_Mpc"] + _seed["mF"]**2 * _seed["p1d_Mpc"]) / tar["mF"]**2 / 2
-    tar["p3d_Mpc"] = (_cen["mF"]**2 * _cen["p3d_Mpc"] + _seed["mF"]**2 * _seed["p3d_Mpc"]) / tar["mF"]**2 / 2
+    tar["P1D_Mpc"] = (_cen["mF"]**2 * _cen["P1D_Mpc"] + _seed["mF"]**2 * _seed["P1D_Mpc"]) / tar["mF"]**2 / 2
+    tar["P3D_Mpc"] = (_cen["mF"]**2 * _cen["P3D_Mpc"] + _seed["mF"]**2 * _seed["P3D_Mpc"]) / tar["mF"]**2 / 2
 
     combo.append(tar)
 
@@ -105,12 +105,12 @@ kmax_1d_fit = 4
 kmax_3d = kmax_3d_fit + 1
 kmax_1d = kmax_1d_fit + 1
 
-k3d_Mpc = central[0]['k3d_Mpc']
+k3d_iMpc = central[0]['k3d_iMpc']
 mu3d = central[0]['mu3d']
 kmu_modes = get_P3D_k_mu_modes(kmax_3d)
-mask_3d = k3d_Mpc[:, 0] <= kmax_3d
-mask_1d = (central[0]['k_Mpc'] < kmax_1d) & (central[0]['k_Mpc'] > 0)
-k1d_Mpc = central[0]['k_Mpc'][mask_1d]
+mask_3d = k3d_iMpc[:, 0] <= kmax_3d
+mask_1d = (central[0]['k_iMpc'] < kmax_1d) & (central[0]['k_iMpc'] > 0)
+k1d_iMpc = central[0]['k_iMpc'][mask_1d]
 
 
 # %%
@@ -123,9 +123,9 @@ for isnap in range(len(combo)):
     for ii in range(nsims):
         sim = list_sims[ii]
 
-        _ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], sim[isnap]['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+        _ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], sim[isnap]['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
         knew, munew, p3d_measured[ii, isnap, ...], mu_bins = _
-        p1d_measured[ii, isnap, :] = sim[isnap]['p1d_Mpc'][mask_1d]
+        p1d_measured[ii, isnap, :] = sim[isnap]['P1D_Mpc'][mask_1d]
 
 # %%
 _ = np.isfinite(knew) & (knew > 0.5) & (knew < 5)
@@ -171,7 +171,7 @@ for iz in range(len(central)):
     res = np.percentile(y, [50, 16, 84])
     print(res[0]*100, 0.5*(res[2]-res[1])*100, np.std(y)*100)
 
-    x = k1d_Mpc
+    x = k1d_iMpc
     y = (p1d_measured[0, iz, :] - p1d_measured[1, iz, :])/p1d_measured[2, iz, :]/np.sqrt(2)
     print(np.nanmax(np.abs(y)))
     ax[1].plot(x, y, "C4-", lw=3)
@@ -230,7 +230,7 @@ for key in conv.keys():
     outs["top_" + key + "_x"] = knew[:, ii]
     outs["top_" + key + "_y"] = (p3d_measured[0, iz, :, ii] - p3d_measured[1, iz, :, ii])/p3d_measured[2, iz, :, ii]/np.sqrt(2)
 
-outs["bottom_x"] = k1d_Mpc
+outs["bottom_x"] = k1d_iMpc
 outs["bottom_y"] = (p1d_measured[0, iz, :] - p1d_measured[1, iz, :])/p1d_measured[2, iz, :]/np.sqrt(2)
 
 
@@ -288,8 +288,8 @@ for sim in [central_0, central_1, central_2]:
     p3d = 0
     p1d = 0
     for ii in range(2):
-        p3d += sim[ii]["mF"]**2 * sim[ii]["p3d_Mpc"]
-        p1d += sim[ii]["mF"]**2 * sim[ii]["p1d_Mpc"]
+        p3d += sim[ii]["mF"]**2 * sim[ii]["P3D_Mpc"]
+        p1d += sim[ii]["mF"]**2 * sim[ii]["P1D_Mpc"]
     p3d = p3d/mF**2/2
     p1d = p1d/mF**2/2
 
@@ -304,8 +304,8 @@ for sim in [seed_0, seed_1, seed_2]:
     p3d = 0
     p1d = 0
     for ii in range(2):
-        p3d += sim[ii]["mF"]**2 * sim[ii]["p3d_Mpc"]
-        p1d += sim[ii]["mF"]**2 * sim[ii]["p1d_Mpc"]
+        p3d += sim[ii]["mF"]**2 * sim[ii]["P3D_Mpc"]
+        p1d += sim[ii]["mF"]**2 * sim[ii]["P1D_Mpc"]
     p3d = p3d/mF**2/2
     p1d = p1d/mF**2/2
 
@@ -321,8 +321,8 @@ for ii in range(nsims):
 av_p3d_cent = 0
 av_p1d_cent = 0
 for ii in range(nsims):
-    av_p3d_cent += central_t[ii]["mF"]**2 * central_t[ii]["p3d_Mpc"]
-    av_p1d_cent += central_t[ii]["mF"]**2 * central_t[ii]["p1d_Mpc"]
+    av_p3d_cent += central_t[ii]["mF"]**2 * central_t[ii]["P3D_Mpc"]
+    av_p1d_cent += central_t[ii]["mF"]**2 * central_t[ii]["P1D_Mpc"]
 av_p3d_cent = av_p3d_cent/mF**2/nsims
 av_p1d_cent = av_p1d_cent/mF**2/nsims
 
@@ -332,8 +332,8 @@ for ii in range(nsims):
 av_p3d_seedt = 0
 av_p1d_seedt = 0
 for ii in range(nsims):
-    av_p3d_seedt += seed_t[ii]["mF"]**2 * seed_t[ii]["p3d_Mpc"]
-    av_p1d_seedt += seed_t[ii]["mF"]**2 * seed_t[ii]["p1d_Mpc"]
+    av_p3d_seedt += seed_t[ii]["mF"]**2 * seed_t[ii]["P3D_Mpc"]
+    av_p1d_seedt += seed_t[ii]["mF"]**2 * seed_t[ii]["P1D_Mpc"]
 av_p3d_seedt = av_p3d_seedt/mF**2/nsims
 av_p1d_seedt = av_p1d_seedt/mF**2/nsims
 
@@ -347,20 +347,20 @@ kmax_1d_fit = 4
 kmax_3d = kmax_3d_fit + 1
 kmax_1d = kmax_1d_fit + 1
 
-k3d_Mpc = combo[0]['k3d_Mpc']
+k3d_iMpc = combo[0]['k3d_iMpc']
 mu3d = combo[0]['mu3d']
 kmu_modes = get_P3D_k_mu_modes(kmax_3d)
-mask_3d = k3d_Mpc[:, 0] <= kmax_3d
-mask_1d = combo[0]['k_Mpc'] < kmax_1d
-k1d_Mpc = combo[0]['k_Mpc'][mask_1d]
+mask_3d = k3d_iMpc[:, 0] <= kmax_3d
+mask_1d = combo[0]['k_iMpc'] < kmax_1d
+k1d_iMpc = combo[0]['k_iMpc'][mask_1d]
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], combo[isnap]['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], combo[isnap]['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, combo_bin, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], av_p3d_cent[mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], av_p3d_cent[mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, av_p3d_cent_bin, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], av_p3d_seedt[mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], av_p3d_seedt[mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, av_p3d_seedt_bin, mu_bins = _
 
 
@@ -368,10 +368,10 @@ knew, munew, av_p3d_seedt_bin, mu_bins = _
 
 fig, ax = plt.subplots(4, sharex=True, sharey=True, figsize=(8, 6))
 for ii in range(3):
-    _ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], av_p3d_cen[ii], kmu_modes, n_mu_bins=n_mubins)
+    _ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], av_p3d_cen[ii], kmu_modes, n_mu_bins=n_mubins)
     knew, munew, cen_bin, mu_bins = _
 
-    _ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], av_p3d_seed[ii], kmu_modes, n_mu_bins=n_mubins)
+    _ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], av_p3d_seed[ii], kmu_modes, n_mu_bins=n_mubins)
     knew, munew, seed_bin, mu_bins = _
 
     for jj in range(4):
@@ -400,14 +400,14 @@ fig, ax = plt.subplots(16, sharex=True, sharey=True, figsize=(8, 20))
 for ii in range(3):
 
     for jj in range(16):
-        _ = np.isfinite(k3d_Mpc[:, jj]) & (k3d_Mpc[:, jj] < 0.5)
+        _ = np.isfinite(k3d_iMpc[:, jj]) & (k3d_iMpc[:, jj] < 0.5)
 
-        y = (av_p3d_cen[ii][:,jj] - av_p3d_seed[ii][:,jj])/combo[isnap]['p3d_Mpc'][:,jj]/np.sqrt(2)
-        ax[jj].plot(k3d_Mpc[_, jj], y[_])
+        y = (av_p3d_cen[ii][:,jj] - av_p3d_seed[ii][:,jj])/combo[isnap]['P3D_Mpc'][:,jj]/np.sqrt(2)
+        ax[jj].plot(k3d_iMpc[_, jj], y[_])
 
         if(ii == 2):
-            y = (av_p3d_cent[:,jj] - av_p3d_seedt[:,jj])/combo[isnap]['p3d_Mpc'][:,jj]/np.sqrt(2)
-            ax[jj].plot(k3d_Mpc[_, jj], y[_], "--")
+            y = (av_p3d_cent[:,jj] - av_p3d_seedt[:,jj])/combo[isnap]['P3D_Mpc'][:,jj]/np.sqrt(2)
+            ax[jj].plot(k3d_iMpc[_, jj], y[_], "--")
 
 for jj in range(16):
     ax[jj].axhline(0, linestyle=":", color="k")

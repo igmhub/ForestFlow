@@ -2,7 +2,13 @@
 
 [![Documentation Status](https://readthedocs.org/projects/igmhubforestflow/badge/?version=latest)](https://igmhubforestflow.readthedocs.io/en/latest/)
 
-Lyman-alpha Cosmology Emulator. This code is a normalising flow emulator for the 3D flux power spectrum of the Lyman-alpha forest.
+Emulator of the 3D flux power spectrum of the Lyman-alpha forest. ForestFlow
+predicts the coefficients of the Arinyo-i-Prats et al. (2015) model of P3D,
+from which P3D and P1D follow given the linear power of a cosmology. The
+emulator used in analyses (cup1d, lya_interface) is a Gaussian process
+(`forest_mpg_gp`); the conditional normalising flow (cINN, `forest_mpg_cinn`)
+is kept to reproduce the figures of the 2025 ForestFlow paper
+(`notebooks/Figures_CM2025`).
 
 ## Documentation
 
@@ -64,9 +70,12 @@ P3D and P1D predictions and explains the available uncertainty products.
 - [Training-input tutorial](notebooks/Tutorials/training/Tutorial_cook_input.ipynb)
 
 `notebooks/Tutorials` contains supported user examples;
-`notebooks/Figures` reproduces publication figures;
-`notebooks/priors` studies priors; `notebooks/emulator` contains emulator
-diagnostics; and `notebooks/developers` contains exploratory or legacy work.
+`notebooks/arinyo_gp` trains and validates the Gaussian-process emulator;
+`notebooks/Figures_CM2025` reproduces the figures of the 2025 ForestFlow paper
+(cINN) and `notebooks/Figures_CM2026` those of the 2026 analysis (priors,
+LaCE/ForestFlow comparisons); `notebooks/emulator` contains emulator
+diagnostics (covariance, P1D quadrature convergence); and
+`notebooks/developers` contains exploratory or legacy work.
 See the [notebook guide](https://igmhubforestflow.readthedocs.io/en/latest/tutorials.html)
 before choosing an example.
 

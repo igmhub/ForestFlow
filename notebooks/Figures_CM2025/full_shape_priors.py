@@ -181,7 +181,7 @@ for ii in range(nn):
     # compute linear power parameters at each z (in Mpc units)
     linP_zs = fit_linP.get_linP_Mpc_zs(sim_cosmo, [z], kp_Mpc)
     # print(linP_zs[0])
-    dkms_dMpc_zs = camb_cosmo.dkms_dMpc(sim_cosmo, z=np.array([z]))
+    dkms_diMpc_zs = camb_cosmo.dkms_diMpc(sim_cosmo, z=np.array([z]))
 
     emu_params["Delta2_p"][ii] = linP_zs[0]["Delta2_p"]
     emu_params["n_p"][ii] = linP_zs[0]["n_p"]
@@ -190,7 +190,7 @@ for ii in range(nn):
     emu_params["gamma"][ii] = gamma + err_gamma_use[ii]
 
     sigma_T_kms = thermal_broadening_kms(T0 + err_T0_use[ii])
-    sigT_Mpc = sigma_T_kms / dkms_dMpc_zs[0]
+    sigT_Mpc = sigma_T_kms / dkms_diMpc_zs[0]
     emu_params["sigT_Mpc"][ii] = sigT_Mpc
 
     kF_Mpc = 1/((lambdap + err_lambdap_use[ii])/1000)

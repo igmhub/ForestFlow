@@ -269,21 +269,21 @@ def check_p1d(emulator, Nrealizations=1000, type_fit="arinyo_fixp3d", kmax1D=6.)
         print()
 
         power_sim = get_sim_power(sim, kmax_1d_Mpc=kmax1D)
-        x = power_sim["sim_k1d_Mpc"]
-        p1d_data = power_sim["sim_p1d_Mpc"]
+        x = power_sim["sim_k1d_iMpc"]
+        p1d_data = power_sim["sim_P1D_Mpc"]
 
         par_ari = {}
         for par in emulator.output_labels:
             par_ari[par] = sim[type_fit][par]
 
-        p1d_fit = model_Arinyo.P1D_Mpc(linear, sim["z"], power_sim["sim_k1d_Mpc"], par_ari)
+        p1d_fit = model_Arinyo.P1D_Mpc(linear, sim["z"], power_sim["sim_k1d_iMpc"], par_ari)
 
         in_emu = {}
         for par in emulator.input_labels:
             in_emu[par] = sim[par]
         out_emu = emulator.evaluate(in_emu, Nrealizations=Nrealizations)
 
-        p1d_emu = model_Arinyo.P1D_Mpc(linear, sim["z"], power_sim["sim_k1d_Mpc"], out_emu)
+        p1d_emu = model_Arinyo.P1D_Mpc(linear, sim["z"], power_sim["sim_k1d_iMpc"], out_emu)
 
         # for par in emulator.output_labels:
         #     print(par, np.round(par_ari[par], 3), np.round(out_emu[par], 3))
@@ -316,8 +316,8 @@ for ii in range(2, 11):
     print()
 
     power_sim = get_sim_power(sim)
-    x = power_sim["sim_k3d_Mpc"]
-    p3d_data = power_sim["sim_p3d_Mpc"]
+    x = power_sim["sim_k3d_iMpc"]
+    p3d_data = power_sim["sim_P3D_Mpc"]
     mu3d = power_sim["sim_mu3d"]
 
     nk = 20

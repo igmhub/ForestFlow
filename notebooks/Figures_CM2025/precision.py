@@ -116,8 +116,8 @@ for ii in range(len(central)):
     for par in par_merge:
         tar[par] = 0.5 * (_cen[par] + _seed[par])
 
-    tar["p1d_Mpc"] = (_cen["mF"]**2 * _cen["p1d_Mpc"] + _seed["mF"]**2 * _seed["p1d_Mpc"]) / tar["mF"]**2 / 2
-    tar["p3d_Mpc"] = (_cen["mF"]**2 * _cen["p3d_Mpc"] + _seed["mF"]**2 * _seed["p3d_Mpc"]) / tar["mF"]**2 / 2
+    tar["P1D_Mpc"] = (_cen["mF"]**2 * _cen["P1D_Mpc"] + _seed["mF"]**2 * _seed["P1D_Mpc"]) / tar["mF"]**2 / 2
+    tar["P3D_Mpc"] = (_cen["mF"]**2 * _cen["P3D_Mpc"] + _seed["mF"]**2 * _seed["P3D_Mpc"]) / tar["mF"]**2 / 2
 
     # print(cen["mF"], seed["mF"], tar["mF"])
     list_merge.append(tar)
@@ -153,19 +153,19 @@ n_mubins = 4
 kmax = 4
 kmax_fit = 3
 
-k3d_Mpc = central[0]['k3d_Mpc']
+k3d_iMpc = central[0]['k3d_iMpc']
 mu3d = central[0]['mu3d']
 kmu_modes = get_P3D_k_mu_modes(kmax)
-mask_3d = k3d_Mpc[:, 0] <= kmax
-mask_1d = central[0]['k_Mpc'] < kmax
-k1d_Mpc = central[0]['k_Mpc'][mask_1d]
+mask_3d = k3d_iMpc[:, 0] <= kmax
+mask_1d = central[0]['k_iMpc'] < kmax
+k1d_iMpc = central[0]['k_iMpc'][mask_1d]
 
 info_power = {
     "sim_label": "mpg_central",
-    "k3d_Mpc": k3d_Mpc[mask_3d, :],
+    "k3d_iMpc": k3d_iMpc[mask_3d, :],
     "mu": mu3d[mask_3d, :],
     "kmu_modes": kmu_modes,
-    "k1d_Mpc": k1d_Mpc,
+    "k1d_iMpc": k1d_iMpc,
     "return_p3d": True,
     "return_p1d": True,
     "return_cov": True,
@@ -196,20 +196,20 @@ for isnap in range(len(central)):
             info_power=info_power,
             Nrealizations=100
         )
-        _ = rebin_P3D_Mpc_mode_weighted(out["k_Mpc"], out["mu"], out["p3d"], kmu_modes, n_mu_bins=n_mubins)
+        _ = rebin_P3D_Mpc_mode_weighted(out["k_iMpc"], out["mu"], out["p3d"], kmu_modes, n_mu_bins=n_mubins)
         knew, munew, p3d_emu[isnap], mu_bins = _
         p1d_emu[isnap] = out["p1d"]
 
     for ii in range(nsims):
         sim = list_sims[ii]
 
-        _ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], sim[isnap]['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+        _ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], sim[isnap]['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
         knew, munew, p3d_measured[ii, isnap, ...], mu_bins = _
-        p1d_measured[ii, isnap, :] = sim[isnap]['p1d_Mpc'][mask_1d]
+        p1d_measured[ii, isnap, :] = sim[isnap]['P1D_Mpc'][mask_1d]
 
         pp = sim[isnap]["Arinyo_minz"]
         p3d_model[ii, isnap, ...] = sim[isnap]["model"].P3D_Mpc(z, knew, munew, pp)
-        p1d_model[ii, isnap, :] = sim[isnap]["model"].P1D_Mpc(z, k1d_Mpc, parameters=pp)
+        p1d_model[ii, isnap, :] = sim[isnap]["model"].P1D_Mpc(z, k1d_iMpc, parameters=pp)
 
 # %%
 sim[isnap].keys()
@@ -264,13 +264,13 @@ lw = 3
 
 fig, ax = plt.subplots(1)
 
-ax.plot(k1d_Mpc, 0.5*(per1_data[2]-per1_data[1])*100, alpha=0.5, lw=lw,
+ax.plot(k1d_iMpc, 0.5*(per1_data[2]-per1_data[1])*100, alpha=0.5, lw=lw,
         label="Data: cosmic variance")
-ax.plot(k1d_Mpc, 0.5*(per1_model[2]-per1_model[1])*100, alpha=0.5, lw=lw,
+ax.plot(k1d_iMpc, 0.5*(per1_model[2]-per1_model[1])*100, alpha=0.5, lw=lw,
         label="Fit: cosmic variance")
-ax.plot(k1d_Mpc, 0.5*(per1_data_model[2]-per1_data_model[1])*100, alpha=0.5, lw=lw,
+ax.plot(k1d_iMpc, 0.5*(per1_data_model[2]-per1_data_model[1])*100, alpha=0.5, lw=lw,
         label="Fit vs data")
-ax.plot(k1d_Mpc, 0.5*(per1_data_emu[2]-per1_data_emu[1])*100, alpha=0.5, lw=lw,
+ax.plot(k1d_iMpc, 0.5*(per1_data_emu[2]-per1_data_emu[1])*100, alpha=0.5, lw=lw,
         label="ForestFlow vs data")
 
 ax.set_ylabel("Error P1D [%]")

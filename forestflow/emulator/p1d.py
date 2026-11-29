@@ -10,7 +10,6 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from .loading import load_emulator
-from .labels import DEFAULT_EMULATOR_KEY
 
 
 class P1DEmulator:
@@ -23,7 +22,7 @@ class P1DEmulator:
 
     def __init__(
         self,
-        name_emu=DEFAULT_EMULATOR_KEY,
+        name_emu="forest_mpg_gp",
         compile_model=True,
         *,
         sampler="sobol_antithetic",
@@ -31,24 +30,19 @@ class P1DEmulator:
         aggregation_space="transformed",
         draw_policy="nested",
         seed=0,
-        Nrealizations=None,
     ):
         """
         Load a named P3D bundle.
 
         Parameters
         ----------
-        name_emu : str, default=DEFAULT_EMULATOR_KEY
+        name_emu : str, default="forest_mpg_gp"
             Emulator label, e.g. ``"forest_mpg_cinn"`` (cINN) or
             ``"forest_mpg_gp"`` (Gaussian process); see
             :func:`forestflow.emulator.load_emulator`.
         compile_model : bool, default=True
             Whether to compile the neural-network model when supported;
             ignored by emulators that are not neural networks.
-        sampler, statistic, aggregation_space, draw_policy, seed, Nrealizations
-            Latent-sampling options of a cINN (``sampling_options``, passed to
-            its ``evaluate``); ignored by deterministic emulators (GP).
-            ``Nrealizations=None`` uses the bundle default.
         """
 
         self.emulator = load_emulator(name_emu, compile_model=compile_model)
@@ -70,7 +64,6 @@ class P1DEmulator:
             "aggregation_space": aggregation_space,
             "draw_policy": draw_policy,
             "seed": seed,
-            "Nrealizations": Nrealizations,
         }
 
     def _get_mock_smoothing_emulator(self):
@@ -200,7 +193,7 @@ class P1DEmulator:
 
     def emulate_p1d_Mpc(
         self, zs, k_iMpc, emulator_parameters, cosmology_parameters=None,
-        cosmologies=None,
+        cosmologies=None, integrator=None,
     ):
         """
         P1D in Mpc for one cosmology or a batch of cosmologies.
@@ -216,6 +209,9 @@ class P1DEmulator:
             ``cosmology_parameters``: changes to the fiducial).
         emulator_parameters : mapping
             Emulator inputs, ``(n_z,)`` or ``(n_batch, n_z)``.
+        integrator : P1DIntegratorKMu or P1DIntegrator, optional
+            P3D-to-P1D quadrature; by default ForestFlow's default
+            ``P1DIntegratorKMu()`` (see :meth:`ArinyoModel.P1D_Mpc`).
 
         Returns
         -------
@@ -243,7 +239,7 @@ class P1DEmulator:
                 raise RuntimeError("Call set_linear_theory before evaluating ForestFlow P1D")
             linear = self.linear
         arinyo = self.evaluate_arinyo(emulator_parameters)
-        return self.model_Arinyo.P1D_Mpc(linear, zs, k_iMpc, arinyo)
+        return self.model_Arinyo.P1D_Mpc(linear, zs, k_iMpc, arinyo, integrator=integrator)
 
     def evaluate_arinyo(self, emulator_parameters):
         """

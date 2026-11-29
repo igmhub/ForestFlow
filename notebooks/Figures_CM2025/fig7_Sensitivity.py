@@ -98,14 +98,14 @@ emulator = P3DEmulator(
 # ### Power spectra
 
 # %%
-k_Mpc = np.zeros((1000, 2))
-k_Mpc[:, 0] = np.geomspace(0.03, 6, 1000)
-k_Mpc[:, 1] = np.geomspace(0.03, 6, 1000)
+k_iMpc = np.zeros((1000, 2))
+k_iMpc[:, 0] = np.geomspace(0.03, 6, 1000)
+k_iMpc[:, 1] = np.geomspace(0.03, 6, 1000)
 mu = np.zeros((1000, 2))
 mu[:,0] = 0
 mu[:,1] = 1
 
-kpar_Mpc = np.geomspace(0.03, 5, 1000)
+kpar_iMpc = np.geomspace(0.03, 5, 1000)
 
 # %%
 # target redshift
@@ -143,9 +143,9 @@ var_input = {
 
 info_power = {
     "cosmo": cosmo,
-    "k3d_Mpc": k_Mpc,
+    "k3d_iMpc": k_iMpc,
     "mu": mu,
-    "k1d_Mpc": kpar_Mpc,
+    "k1d_iMpc": kpar_iMpc,
     "return_p3d": True,
     "return_p1d": True,
     "z": z_test,
@@ -200,9 +200,9 @@ for ii in range(4):
 
     info_power = {
         "cosmo": cosmo,
-        "k3d_Mpc": k_Mpc,
+        "k3d_iMpc": k_iMpc,
         "mu": mu,
-        "k1d_Mpc": kpar_Mpc,
+        "k1d_iMpc": kpar_iMpc,
         "return_p3d": True,
         "return_p1d": True,
         "z": z_test,
@@ -273,9 +273,9 @@ cosmo["ns"] += delta_ns
 
 info_power = {
     "cosmo":cosmo,
-    "k3d_Mpc": k_Mpc,
+    "k3d_iMpc": k_iMpc,
     "mu": mu,
-    "k1d_Mpc": kpar_Mpc,
+    "k1d_iMpc": kpar_iMpc,
     "return_p3d": True,
     "return_p1d": True,
     "z": z_test,
@@ -294,9 +294,9 @@ print(out["linP_zs"])
 
 # %%
 ii = 1
-plt.plot(k_Mpc[:,0], var_p3d[ii, :,0]/omh2_p3d[:,0])
-plt.plot(k_Mpc[:,0], var_p3d[ii, :,1]/omh2_p3d[:,1])
-plt.plot(kpar_Mpc, orig_p1d/omh2_p1d)
+plt.plot(k_iMpc[:,0], var_p3d[ii, :,0]/omh2_p3d[:,0])
+plt.plot(k_iMpc[:,0], var_p3d[ii, :,1]/omh2_p3d[:,1])
+plt.plot(kpar_iMpc, orig_p1d/omh2_p1d)
 
 plt.xscale("log")
 
@@ -314,14 +314,14 @@ lw = 2.5
 fontsize=20
 
 for ii in range(4):
-    ax[0].plot(k_Mpc[:,0], var_p3d[ii, :,0]/orig_p3d[:,0], ls[ii], label=labsleg[ii], lw=lw)
-    ax[1].plot(k_Mpc[:,0], var_p3d[ii, :,1]/orig_p3d[:,1], ls[ii], lw=lw)
+    ax[0].plot(k_iMpc[:,0], var_p3d[ii, :,0]/orig_p3d[:,0], ls[ii], label=labsleg[ii], lw=lw)
+    ax[1].plot(k_iMpc[:,0], var_p3d[ii, :,1]/orig_p3d[:,1], ls[ii], lw=lw)
 
-    ax[2].plot(kpar_Mpc, var_p1d[ii]/orig_p1d, ls[ii], lw=lw)
+    ax[2].plot(kpar_iMpc, var_p1d[ii]/orig_p1d, ls[ii], lw=lw)
 
-# ax[0].plot(k_Mpc[:,0], omh2_p3d[:,0]/orig_p3d[:,0], ls[ii], label="Compensated Omh2", lw=lw)
-# ax[1].plot(k_Mpc[:,0], omh2_p3d[:,1]/orig_p3d[:,1], ls[ii], lw=lw)
-# ax[2].plot(kpar_Mpc, omh2_p1d/orig_p1d, ls[ii], lw=lw)
+# ax[0].plot(k_iMpc[:,0], omh2_p3d[:,0]/orig_p3d[:,0], ls[ii], label="Compensated Omh2", lw=lw)
+# ax[1].plot(k_iMpc[:,0], omh2_p3d[:,1]/orig_p3d[:,1], ls[ii], lw=lw)
+# ax[2].plot(kpar_iMpc, omh2_p1d/orig_p1d, ls[ii], lw=lw)
 
 
 # ax[0].legend(loc="lower right", fontsize=fontsize-2)
@@ -364,13 +364,13 @@ outs = {}
 for key in conv.keys():
     ii = conv[key]
 
-    outs["top_" + key + "_x"] = k_Mpc[:,0]
+    outs["top_" + key + "_x"] = k_iMpc[:,0]
     outs["top_" + key + "_y"] = var_p3d[ii, :,0]/orig_p3d[:,0]
 
-    outs["central_" + key + "_x"] = k_Mpc[:,0]
+    outs["central_" + key + "_x"] = k_iMpc[:,0]
     outs["central_" + key + "_y"] = var_p3d[ii, :,1]/orig_p3d[:,1]
 
-    outs["bottom_" + key + "_x"] = kpar_Mpc
+    outs["bottom_" + key + "_x"] = kpar_iMpc
     outs["bottom_" + key + "_y"] = var_p1d[ii]/orig_p1d
 
 
@@ -599,12 +599,12 @@ for jj in range(2):
             leg = par + '= ' + str(np.round(all_dp_vals[kk][ii], 2))
 
             if(jj == 0):
-                k = k_Mpc[:,0]
+                k = k_iMpc[:,0]
                 dat = var_p3d[kk, ii, :, 0] / orig_p3d[:, 0] - 1
                 lss = "-"
                 col = "C"+str(ii0)
             elif(jj == 1):
-                k = k_Mpc[:,0]
+                k = k_iMpc[:,0]
                 dat = var_p3d[kk, ii, :, 1] / orig_p3d[:, 1] - 1
                 lss = "--"
                 col = "C"+str(ii0)
@@ -660,20 +660,20 @@ fig.text(
 
 # %%
 zcen = 3
-k_Mpc = np.zeros((100, 2))
-k_Mpc[:, 0] = np.geomspace(0.03, 5, 100)
-k_Mpc[:, 1] = np.geomspace(0.03, 5, 100)
+k_iMpc = np.zeros((100, 2))
+k_iMpc[:, 0] = np.geomspace(0.03, 5, 100)
+k_iMpc[:, 1] = np.geomspace(0.03, 5, 100)
 mu = np.zeros((100, 2))
 mu[:,0] = 0
 mu[:,1] = 1
 
-kpar_Mpc = np.geomspace(0.03, 5, 100)
+kpar_iMpc = np.geomspace(0.03, 5, 100)
 
 info_power = {
     "sim_label": "mpg_central",
-    "k3d_Mpc": k_Mpc,
+    "k3d_iMpc": k_iMpc,
     "mu": mu,
-    "k1d_Mpc": kpar_Mpc,
+    "k1d_iMpc": kpar_iMpc,
     "return_p3d": True,
     "return_p1d": True,
     # "return_cov": True,
@@ -764,9 +764,9 @@ for jj, par in enumerate(emu_params0):
             cosmo=cosmo_params,
             z=z,
             emu_params=emu_params,
-            k_Mpc=k_Mpc,
+            k_iMpc=k_iMpc,
             mu=mu,
-            kpar_Mpc = kpar_Mpc
+            kpar_iMpc = kpar_iMpc
         )
 
         if(par == "Delta2_p"):
@@ -814,12 +814,12 @@ for jj in range(2):
             leg = par + '= ' + str(np.round(all_dp_vals[kk][ii], 2))
 
             if(jj == 0):
-                k = k_Mpc[:,0]
+                k = k_iMpc[:,0]
                 dat = var_p3d[kk, ii, :, 0] / orig_p3d[:, 0] - 1
                 lss = "-"
                 col = "C"+str(ii0)
             elif(jj == 1):
-                k = k_Mpc[:,0]
+                k = k_iMpc[:,0]
                 dat = var_p3d[kk, ii, :, 1] / orig_p3d[:, 1] - 1
                 lss = "--"
                 col = "C"+str(ii0)
@@ -880,7 +880,7 @@ for kk, par in enumerate(emu_params0):
             continue
         leg = par + '= ' + str(np.round(all_dp_vals[kk][ii], 2))
 
-        k = kpar_Mpc
+        k = kpar_iMpc
         dat = var_p1d[kk, ii] / orig_p1d - 1
 
         ax[kk].plot(k, dat, label=leg, lw=2)

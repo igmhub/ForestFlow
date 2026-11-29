@@ -116,8 +116,8 @@ for ii in range(len(central)):
     for par in par_merge:
         tar[par] = 0.5 * (_cen[par] + _seed[par])
 
-    tar["p1d_Mpc"] = (_cen["mF"]**2 * _cen["p1d_Mpc"] + _seed["mF"]**2 * _seed["p1d_Mpc"]) / tar["mF"]**2 / 2
-    tar["p3d_Mpc"] = (_cen["mF"]**2 * _cen["p3d_Mpc"] + _seed["mF"]**2 * _seed["p3d_Mpc"]) / tar["mF"]**2 / 2
+    tar["P1D_Mpc"] = (_cen["mF"]**2 * _cen["P1D_Mpc"] + _seed["mF"]**2 * _seed["P1D_Mpc"]) / tar["mF"]**2 / 2
+    tar["P3D_Mpc"] = (_cen["mF"]**2 * _cen["P3D_Mpc"] + _seed["mF"]**2 * _seed["P3D_Mpc"]) / tar["mF"]**2 / 2
 
     # print(cen["mF"], seed["mF"], tar["mF"])
     list_merge.append(tar)
@@ -159,29 +159,29 @@ n_mubins = 4
 kmax = 4
 kmax_fit = 3
 
-k3d_Mpc = central_z['k3d_Mpc']
+k3d_iMpc = central_z['k3d_iMpc']
 mu3d = central_z['mu3d']
 
 kmu_modes = get_P3D_k_mu_modes(kmax)
 
-mask_3d = k3d_Mpc[:, 0] <= kmax
+mask_3d = k3d_iMpc[:, 0] <= kmax
 
-mask_1d = central_z['k_Mpc'] < kmax
+mask_1d = central_z['k_iMpc'] < kmax
 
-k1d_Mpc = central_z['k_Mpc'][mask_1d]
-p1d_central = central_z['p1d_Mpc'][mask_1d]
-p1d_seed = seed_z['p1d_Mpc'][mask_1d]
-p1d_both = booth_z['p1d_Mpc'][mask_1d]
+k1d_iMpc = central_z['k_iMpc'][mask_1d]
+p1d_central = central_z['P1D_Mpc'][mask_1d]
+p1d_seed = seed_z['P1D_Mpc'][mask_1d]
+p1d_both = booth_z['P1D_Mpc'][mask_1d]
 
 # rebin
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], central_z['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], central_z['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, p3d_central, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], seed_z['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], seed_z['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, p3d_seed, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], booth_z['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins, return_mode_counts=True)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], booth_z['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins, return_mode_counts=True)
 knew, munew, p3d_both, mu_bins, n_modes = _
 
 # %%
@@ -203,8 +203,8 @@ for ii in range(4):
     ax.plot(knew[_, ii], p3d_seed[_, ii]/p3d_both[_, ii]-1, col+"--", lw=lw, alpha=0.7)
     ax.plot(knew[_, ii], np.sqrt(2/n_modes[_,ii])/corr_factor, col+":")
     ax.plot(knew[_, ii], -np.sqrt(2/n_modes[_,ii])/corr_factor, col+":")
-    # plt.plot(x[mask], cen["p1d_Mpc"][mask]/tar["p1d_Mpc"][mask])
-    # plt.plot(x[mask], seed["p1d_Mpc"][mask]/tar["p1d_Mpc"][mask])
+    # plt.plot(x[mask], cen["P1D_Mpc"][mask]/tar["P1D_Mpc"][mask])
+    # plt.plot(x[mask], seed["P1D_Mpc"][mask]/tar["P1D_Mpc"][mask])
 ax.set_ylim(-0.1, 0.3)
 ax.set_xscale("log")
 ax.set_ylabel("Residual", fontsize=ftsize)
@@ -238,9 +238,9 @@ ax.legend(fontsize=ftsize - 2, loc="upper right", handles=hand, ncols=1)
 ax = arx[1]
 
 
-ax.plot(k1d_Mpc, p1d_central/p1d_both-1, "C0-", lw=lw, alpha=0.7)
-ax.plot(k1d_Mpc, p1d_seed/p1d_both-1, "C1--", lw=lw, alpha=0.7)
-# ax.plot(k1d_Mpc, k1d_Mpc[:]*0+np.sqrt(2/500**2), "C1--", lw=lw, alpha=0.7)
+ax.plot(k1d_iMpc, p1d_central/p1d_both-1, "C0-", lw=lw, alpha=0.7)
+ax.plot(k1d_iMpc, p1d_seed/p1d_both-1, "C1--", lw=lw, alpha=0.7)
+# ax.plot(k1d_iMpc, k1d_iMpc[:]*0+np.sqrt(2/500**2), "C1--", lw=lw, alpha=0.7)
 
 ax.set_xscale("log")
 ax.set_ylabel("Residual", fontsize=ftsize)

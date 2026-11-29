@@ -44,13 +44,13 @@ emulator = load_emulator(emulator_label)
 # ## Run the leave-one-out calculation
 
 # %%
-zz, k_Mpc, p1d_Mpc_orig, p1d_Mpc_sm, p1d_Mpc_emu, mask = data_for_l10_forest(
+zz, k_iMpc, P1D_Mpc_orig, P1D_Mpc_sm, P1D_Mpc_emu, mask = data_for_l10_forest(
     archive,
     emulator_label,
     kmax_Mpc=6.0,  # the P1D fitting range, as for the stored forest_mpg_cinn file
 )
 
-rel_diff = p1d_Mpc_emu / p1d_Mpc_sm - 1
+rel_diff = P1D_Mpc_emu / P1D_Mpc_sm - 1
 rel_diff[~mask] = 0
 rel_diff[~np.isfinite(rel_diff)] = 0
 
@@ -69,10 +69,10 @@ plot_l1o_correlation(cov_zk)
 plot_l1o_correlation(cov_zk)
 
 # %%
-plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk)
+plot_l1o_errors(zz, k_iMpc, rel_diff, cov_zk)
 
 # %%
-plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk)
+plot_l1o_errors(zz, k_iMpc, rel_diff, cov_zk)
 
 # %% [markdown]
 # ## Optionally store the covariance data
@@ -91,15 +91,15 @@ if save_data:
     covariance_data = {
         "emulator_label": emulator_label,
         "zz": zz,
-        "k_Mpc": k_Mpc,
-        "k_Mpc_k": k_Mpc,
-        "zz_zk": np.repeat(zz, len(k_Mpc)),
-        "k_Mpc_zk": np.tile(k_Mpc, len(zz)),
+        "k_iMpc": k_iMpc,
+        "k_iMpc_k": k_iMpc,
+        "zz_zk": np.repeat(zz, len(k_iMpc)),
+        "k_iMpc_zk": np.tile(k_iMpc, len(zz)),
         "cov_k": cov_k,
         "cov_zk": cov_zk,
-        "p1d_Mpc_orig": p1d_Mpc_orig,
-        "p1d_Mpc_sm": p1d_Mpc_sm,
-        "p1d_Mpc_emu": p1d_Mpc_emu,
+        "P1D_Mpc_orig": P1D_Mpc_orig,
+        "P1D_Mpc_sm": P1D_Mpc_sm,
+        "P1D_Mpc_emu": P1D_Mpc_emu,
         "rel_diff": rel_diff,
         "mask": mask,
     }

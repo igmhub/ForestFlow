@@ -202,7 +202,7 @@ def test_mock_power_uses_canonical_wavenumber_keys():
         n_3d=3,
     )
     assert {"model_k_par_iMpc", "model_k_perp_iMpc", "model_k_1d_iMpc"} <= result.keys()
-    assert "model_kpar_Mpc" not in result
+    assert "model_kpar_iMpc" not in result
 
 
 def test_p3d_rejects_wavenumbers_below_the_linear_theory_grid():

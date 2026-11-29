@@ -45,9 +45,9 @@ and precomputed Arinyo fits:
    sample = testing[0]
    print(sample["z"], sample["cosmo_params"])
 
-Archive files retain historical keys such as ``k_Mpc`` and
-``p1d_Mpc``. Public prediction code uses ``k_iMpc``,
-``P1D_Mpc``, and ``P3D_Mpc``; see :doc:`conventions`.
+Archive entries use ``k_iMpc``, ``k3d_iMpc``, ``P1D_Mpc``, and
+``P3D_Mpc``; historical files with keys such as ``k_Mpc`` and ``p1d_Mpc`` are
+translated when loaded (see :doc:`conventions`).
 
 2. Load the emulator
 --------------------
@@ -160,6 +160,92 @@ analysis model.
 
 Continue with :doc:`tutorials`, consult :doc:`conventions` for array and
 unit contracts, and use :doc:`api` for individual functions.
+
+What ForestFlow provides to the cup1d likelihood
+------------------------------------------------
+
+cup1d (native) and lya_interface (Cobaya) use the Gaussian-process emulator
+``forest_mpg_gp`` through ``cup1d.emulator.factory.Emulator`` (cup1d YAML
+``emulator_label: forest_mpg_gp``). The full evaluation chain, with the YAML
+key behind every choice, is described in the cup1d documentation, page
+"How the likelihood is evaluated" (``cup1d/docs/likelihood_evaluation.rst``).
+The cINN (``forest_mpg_cinn``) is not accepted by cup1d; it is kept to
+reproduce the figures of the 2025 ForestFlow paper (``notebooks/Figures_CM2025``).
+
+Arinyo coefficients
+   ``Emulator`` builds :class:`forestflow.emulator.P1DEmulator`, which loads
+   ``data/gp_emulators/forest_mpg_gp.pkl`` with
+   :func:`forestflow.emulator.load_emulator`
+   (:class:`forestflow.emulator.arinyo_gp.ArinyoGPEmulator`). The inputs are
+   ``Delta2_p``, ``n_p``, ``mF``, ``sigT_Mpc``, ``gamma`` and ``kF_Mpc``; the
+   outputs are the eight Arinyo coefficients ``bias``, ``bias_eta``, ``q1``,
+   ``q2``, ``kvav``, ``av``, ``bv`` and ``kp``.
+   :meth:`~forestflow.emulator.P1DEmulator.evaluate_arinyo` returns them with
+   the shape of the inputs (scalar, ``(n_z,)`` or ``(n_batch, n_z)``); the GP
+   prediction is the deterministic posterior mean.
+
+Domain metadata
+   Stored in the bundle: pivot of the linear-power inputs ``kp_iMpc = 0.7``
+   1/Mpc, P3D and P1D fitting cuts ``kmax_3d_iMpc = 4.5`` and
+   ``kmax_1d_iMpc = 6.0`` 1/Mpc, and ``zmax = 4.6``. cup1d raises if the
+   largest data wavenumber at any redshift, converted with the fiducial
+   ``H(z)/(1+z)``, exceeds ``kmax_1d_iMpc`` (``check_emulator_k_range``), or if
+   a data redshift is outside ``[2.0, zmax]`` (``Emulator.check_redshifts``).
+   (``P1DEmulator.kmax_Mpc`` is LaCE's ``CH24_mpgcen_gpr`` value, used only to
+   smooth simulation mocks.)
+
+Linear theory per cosmology
+   cup1d calls ``P1DEmulator.set_cosmology`` once with its fiducial LaCE
+   cosmology, which builds the :class:`forestflow.model.arinyo.ArinyoModel`.
+   For each trial point it passes the LaCE cosmology of that point (a
+   ``RescaledCosmology`` of the fiducial when the background is unchanged);
+   :meth:`forestflow.model.linear.LinearTheory.get_linear_theory_batch`
+   wraps one cosmology per batch row. Linear power and growth rate come from
+   LaCE (no second Boltzmann call); for rescalings of the fiducial the
+   fiducial power on each ``(z, k)`` grid is cached and multiplied by the
+   analytic primordial ratio, and large ``k`` grids are tabulated on 2000
+   log-spaced points (``n_k_table``) and interpolated. Because every point
+   needs its own linear power, ``Emulator.batches`` is False for ForestFlow
+   and cup1d's emcee evaluates walkers one at a time.
+
+P3D to P1D projection
+   ``P1DEmulator.emulate_p1d_Mpc(zs, k_iMpc, inputs, cosmologies=...,
+   integrator=...)`` evaluates
+   ``P1D(k_par) = 1/(2 pi) int dk_perp k_perp P3D(k, mu)`` with
+   :meth:`ArinyoModel.P1D_Mpc <forestflow.model.arinyo.ArinyoModel.P1D_Mpc>`.
+   cup1d builds the quadrature from the top-level ``projection`` block of its
+   YAML (:func:`cup1d.theory.projection.make_integrator`; the same block is
+   passed by lya_interface to the Cobaya theory):
+
+   ``rule: k_mu`` (default)
+      :class:`forestflow.statistics.p1d.P1DIntegratorKMu`: split
+      Gauss-Legendre rule in ``ln k`` at fixed ``k_par``, keys
+      ``k_perp_min_iMpc`` (cup1d default 1e-4), ``k_perp_max_iMpc`` (100),
+      ``k_split_iMpc`` (0.4), ``n_low`` (32) and ``n_high`` (32).
+      ``|Delta chi2| <= 0.025`` on DESI DR1 against a converged reference
+      (``notebooks/emulator/convergence_p1d_quadrature.py``).
+
+   ``rule: k_perp``
+      :class:`forestflow.statistics.p1d.P1DIntegrator`: rule in
+      ``ln k_perp``, keys ``k_perp_min_iMpc``, ``k_perp_max_iMpc``,
+      ``n_k_perp`` (99) and ``method`` (``simpson`` or ``gauss_legendre``).
+      ForestFlow's own default lower limit for this class is 1e-3 1/Mpc; the
+      cup1d defaults YAML sets 1e-4 for both rules.
+
+   Keys of the other rule are ignored, keys of neither rule raise, and a
+   missing or empty block gives ``P1DIntegratorKMu()``. With
+   ``metal_model_type: Kaiser`` cup1d also projects the Lya-metal
+   cross-terms in the same pass (``Emulator.p1d_and_metal_moments_Mpc``,
+   ``cup1d.theory.projection.fused_projection_Mpc``) with the same quadrature.
+
+Emulator covariance
+   ``data/covariance/l1O_cov_forest_mpg_gp.npy`` holds the relative
+   leave-one-out covariance of the GP on a ``(z, k_iMpc)`` grid, written by
+   ``notebooks/emulator/compute_cov.py``
+   (:func:`forestflow.emulator.covariance.data_for_l10_forest`). cup1d reads
+   it from the ForestFlow checkout, maps it onto the data bins, multiplies it
+   by the outer product of the smooth data P1D and by ``cov_factor.val_emu``
+   squared, and keeps the structure selected by ``emu_cov_type``.
 
 Training a new emulator
 -----------------------

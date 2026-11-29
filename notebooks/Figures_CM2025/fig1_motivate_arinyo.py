@@ -64,20 +64,20 @@ n_mubins = 4
 kmax = 6
 kmax_fit = 5
 
-k3d_Mpc = test_sim_z['k3d_Mpc']
+k3d_iMpc = test_sim_z['k3d_iMpc']
 mu3d = test_sim_z['mu3d']
-p3d_Mpc = test_sim_z['p3d_Mpc']
+P3D_Mpc = test_sim_z['P3D_Mpc']
 
 kmu_modes = get_P3D_k_mu_modes(kmax)
 
-mask_3d = k3d_Mpc[:, 0] <= kmax
+mask_3d = k3d_iMpc[:, 0] <= kmax
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], p3d_Mpc[mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], P3D_Mpc[mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_p3d, mu_bins = _
 
-# mask_1d = test_sim_z['k_Mpc'] <= kmax
-# k1d_Mpc = test_sim_z['k_Mpc'][mask_1d]
-# p1d_Mpc = test_sim_z['p1d_Mpc'][mask_1d]
+# mask_1d = test_sim_z['k_iMpc'] <= kmax
+# k1d_iMpc = test_sim_z['k_iMpc'][mask_1d]
+# P1D_Mpc = test_sim_z['P1D_Mpc'][mask_1d]
 
 # %% [markdown]
 # ### Model, also rebin
@@ -98,13 +98,13 @@ model_p3d, plin = _
 _ = p3d_allkmu(test_sim_z['model'], zs, kaiser_params, kmu_modes, nk=np.sum(mask_3d))
 kaiser_p3d, plin = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], model_p3d, kmu_modes, n_mu_bins=n_mubins,)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], model_p3d, kmu_modes, n_mu_bins=n_mubins,)
 knew, munew, rebin_model_p3d, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], kaiser_p3d, kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], kaiser_p3d, kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_kaiser_p3d, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], plin, kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], plin, kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_plin, mu_bins = _
 
 

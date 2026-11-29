@@ -70,7 +70,7 @@ emulator = P3DEmulator(key=emulator_label, Nrealizations=n_realizations)
 
 # %%
 len_max = 100
-k_Mpc = np.logspace(np.log10(0.05), np.log10(5.0), len_max)
+k_iMpc = np.logspace(np.log10(0.05), np.log10(5.0), len_max)
 
 cosmology_steps = {
     "As_fraction": 0.05,
@@ -97,16 +97,16 @@ def predict_power(
     linear_theory = model.linear.get_linear_theory(z)
     return {
         "p1d": np.asarray(
-            model.P1D_Mpc(linear_theory, z, k_Mpc, arinyo_parameters)
+            model.P1D_Mpc(linear_theory, z, k_iMpc, arinyo_parameters)
         ).squeeze(),
         "p3d_mu0": np.asarray(
             model.P3D_Mpc_k_mu(
-                linear_theory, z, k_Mpc, np.zeros_like(k_Mpc), arinyo_parameters
+                linear_theory, z, k_iMpc, np.zeros_like(k_iMpc), arinyo_parameters
             )
         ).squeeze(),
         "p3d_mu1": np.asarray(
             model.P3D_Mpc_k_mu(
-                linear_theory, z, k_Mpc, np.ones_like(k_Mpc), arinyo_parameters
+                linear_theory, z, k_iMpc, np.ones_like(k_iMpc), arinyo_parameters
             )
         ).squeeze(),
     }
@@ -230,7 +230,7 @@ def plot_responses(prediction_name, ylabel, title):
             strict=True,
         ):
             axis.plot(
-                k_Mpc,
+                k_iMpc,
                 relative_difference,
                 label=f"{parameter_labels[parameter_name]} = {varied_value:.4g}",
             )

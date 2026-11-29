@@ -54,14 +54,14 @@ def data_for_l10_forest(
         raise ValueError(f"No reference snapshots found for {suite}_2.")
 
     zz = np.unique([sample["z"] for sample in reference])
-    input_k_Mpc = reference[0]["k_Mpc"]
-    select_k = (input_k_Mpc > 0) & (input_k_Mpc < kmax_Mpc)
-    k_Mpc = input_k_Mpc[select_k]
+    input_k_iMpc = reference[0]["k_iMpc"]
+    select_k = (input_k_iMpc > 0) & (input_k_iMpc < kmax_Mpc)
+    k_iMpc = input_k_iMpc[select_k]
 
-    shape = (nsam, len(zz), len(k_Mpc))
-    p1d_Mpc_orig = np.zeros(shape)
-    p1d_Mpc_sm = np.zeros(shape)
-    p1d_Mpc_emu = np.zeros(shape)
+    shape = (nsam, len(zz), len(k_iMpc))
+    P1D_Mpc_orig = np.zeros(shape)
+    P1D_Mpc_sm = np.zeros(shape)
+    P1D_Mpc_emu = np.zeros(shape)
     mask = np.ones(shape[:2], dtype=bool)
 
     for isim, sim_label in enumerate(archive.list_sim_cube):
@@ -87,22 +87,22 @@ def data_for_l10_forest(
             iz = np.argmin(np.abs(zz - sample["z"]))
             if abs(zz[iz] - sample["z"]) > 0.01:
                 continue
-            if not np.allclose(sample["k_Mpc"][select_k], k_Mpc):
-                raise ValueError(f"k_Mpc differs for {sim_label}.")
+            if not np.allclose(sample["k_iMpc"][select_k], k_iMpc):
+                raise ValueError(f"k_iMpc differs for {sim_label}.")
             if fit_label not in sample:
                 mask[isim, iz] = False
                 continue
 
-            p1d_Mpc_orig[isim, iz] = sample["p1d_Mpc"][select_k]
-            p1d_Mpc_sm[isim, iz] = np.squeeze(
-                model.P1D_Mpc(linear, sample["z"], k_Mpc, sample[fit_label])
+            P1D_Mpc_orig[isim, iz] = sample["P1D_Mpc"][select_k]
+            P1D_Mpc_sm[isim, iz] = np.squeeze(
+                model.P1D_Mpc(linear, sample["z"], k_iMpc, sample[fit_label])
             )
             emulator_input = {
                 parameter: sample[parameter] for parameter in emulator.input_labels
             }
             arinyo_parameters = emulator.evaluate(emulator_input)
-            p1d_Mpc_emu[isim, iz] = np.squeeze(
-                model.P1D_Mpc(linear, sample["z"], k_Mpc, arinyo_parameters)
+            P1D_Mpc_emu[isim, iz] = np.squeeze(
+                model.P1D_Mpc(linear, sample["z"], k_iMpc, arinyo_parameters)
             )
 
-    return zz, k_Mpc, p1d_Mpc_orig, p1d_Mpc_sm, p1d_Mpc_emu, mask
+    return zz, k_iMpc, P1D_Mpc_orig, P1D_Mpc_sm, P1D_Mpc_emu, mask

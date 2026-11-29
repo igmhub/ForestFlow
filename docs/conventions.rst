@@ -39,15 +39,11 @@ and must not be interpreted as validated predictions.
 Legacy data
 -----------
 
-Archives with ``k_Mpc``, ``p1d_Mpc``, ``p3d_Mpc``,
-``k_kms``, ``Pk_kms``, or ``dkms_dMpc`` remain readable through
-compatibility normalization. New interfaces and stored products should use
-the canonical names above.
-Compatibility transition
-------------------------
-
-Raw simulation files retain their historical field names (for example
-``k_Mpc`` and ``p1d_Mpc``). They are an on-disk archive schema, not the
-public ForestFlow mapping contract. New public mappings must use the canonical
-names above. ``canonicalize_unit_keys`` remains temporarily for migration and
-emits a ``FutureWarning``; it will be removed in the next major release.
+Raw simulation files, archive caches and covariance files written before this
+convention use keys such as ``k_Mpc``, ``p1d_Mpc``, ``p3d_Mpc``,
+``k3d_Mpc`` or ``dkms_dMpc``. They are an on-disk schema only: LaCE and
+ForestFlow translate them when the files are read, with
+:func:`lace.conventions.canonicalize_unit_keys`. Archive entries, public
+mappings and files written from now on use only the canonical names above
+(``k_iMpc``, ``k1d_iMpc``, ``k3d_iMpc``, ``P1D_Mpc``, ``P3D_Mpc``,
+``dkms_diMpc``).

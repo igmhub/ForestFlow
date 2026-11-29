@@ -171,15 +171,15 @@ zs = 3. # redshift
 nn_k = 200 # number of k bins
 nn_mu = 10 # number of mu bins
 
-k_Mpc_min = 0.1
-k_Mpc_max = 5
-k = np.geomspace(k_Mpc_min, k_Mpc_max, nn_k)
+k_iMpc_min = 0.1
+k_iMpc_max = 5
+k = np.geomspace(k_iMpc_min, k_iMpc_max, nn_k)
 mu = np.linspace(0, 1, nn_mu)
 k2d = np.tile(k[:, np.newaxis], nn_mu) # k grid for P3D
 mu2d = np.tile(mu[:, np.newaxis], nn_k).T # mu grid for P3D
 
 #P1D
-kpar = np.geomspace(k_Mpc_min, 5., nn_k) # kpar for P1D
+kpar = np.geomspace(k_iMpc_min, 5., nn_k) # kpar for P1D
 
 linear = model_Arinyo.linear.get_linear_theory(zs)
 linP_Mpc = model_Arinyo.linear.get_linP_Mpc(linear, zs, k)

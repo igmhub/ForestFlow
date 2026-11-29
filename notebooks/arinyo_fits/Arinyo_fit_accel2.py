@@ -98,22 +98,22 @@ print(f"Loaded ACCEL2 {SIM_LABEL} at z={z:.2f}, h={hh}")
 kmin_3d_Mpc, kmax_3d_Mpc = 0.001, 3.5
 kmin_1d_Mpc, kmax_1d_Mpc = 0.04, 1.0
 
-k3d_all = np.asarray(data_all["k3d_Mpc"], dtype=float)
+k3d_all = np.asarray(data_all["k3d_iMpc"], dtype=float)
 mu3d_all = np.asarray(data_all["mu3d"], dtype=float)
-power_all = np.asarray(data_all["p3d_Mpc"][iz], dtype=float)
+power_all = np.asarray(data_all["P3D_Mpc"][iz], dtype=float)
 valid_p3d = np.isfinite(power_all) & (power_all > 0)
 power_all = np.where(valid_p3d, power_all, np.nan)
 
 mask_3d = (k3d_all[:, 0] > kmin_3d_Mpc) & (k3d_all[:, 0] <= kmax_3d_Mpc)
-k3d_Mpc = k3d_all[mask_3d]
+k3d_iMpc = k3d_all[mask_3d]
 mu3d = mu3d_all[mask_3d]
-p3d_Mpc = power_all[mask_3d]
+P3D_Mpc = power_all[mask_3d]
 valid_sel = valid_p3d[mask_3d]
 
-k1d_all_Mpc = np.asarray(data_all["k1d_Mpc"], dtype=float)
+k1d_all_Mpc = np.asarray(data_all["k1d_iMpc"], dtype=float)
 mask_1d = (k1d_all_Mpc > kmin_1d_Mpc) & (k1d_all_Mpc <= kmax_1d_Mpc)
-k1d_Mpc = k1d_all_Mpc[mask_1d]
-p1d_Mpc = np.asarray(data_all["p1d_Mpc"][iz], dtype=float)[mask_1d]
+k1d_iMpc = k1d_all_Mpc[mask_1d]
+P1D_Mpc = np.asarray(data_all["P1D_Mpc"][iz], dtype=float)[mask_1d]
 
 # %% [markdown]
 # ## Bin geometry and Gaussian sample variance for P3D
@@ -155,8 +155,8 @@ bounds = [
 boxsize_Mpc = 160 / hh
 print("ACCEL2 box side [Mpc]:", boxsize_Mpc)
 
-dk_Mpc = k3d_all[1, 0] - k3d_all[0, 0]
-k3d_edges = np.append(k3d_Mpc[:, 0] - 0.5 * dk_Mpc, k3d_Mpc[-1, 0] + 0.5 * dk_Mpc)
+dk_iMpc = k3d_all[1, 0] - k3d_all[0, 0]
+k3d_edges = np.append(k3d_iMpc[:, 0] - 0.5 * dk_iMpc, k3d_iMpc[-1, 0] + 0.5 * dk_iMpc)
 mu_edges = np.linspace(0, 1, mu3d.shape[1] + 1)
 
 k_mu_geometry = get_P3D_k_mu_modes_from_edges(
@@ -171,24 +171,24 @@ if not np.array_equal(mode_counts_full > 0, valid_sel):
 count_ratio = data_all["nmod3d"][mask_3d][valid_sel] / mode_counts_full[valid_sel]
 print("file / lattice mode counts: min", count_ratio.min(), "max", count_ratio.max())
 
-gaussian_fractional_p3d = np.full_like(p3d_Mpc, np.nan)
+gaussian_fractional_p3d = np.full_like(P3D_Mpc, np.nan)
 gaussian_fractional_p3d[valid_sel] = (
     gaussian_p3d_relative_error(mode_counts_full[valid_sel], count_convention="full")
     / P3D_GAUSSIAN_FACTOR
 )
 fractional_p3d = np.sqrt(gaussian_fractional_p3d**2 + P3D_FRACTIONAL_FLOOR**2)
-gaussian_std = p3d_Mpc * gaussian_fractional_p3d
+gaussian_std = P3D_Mpc * gaussian_fractional_p3d
 
 # %%
 fig, ax = plt.subplots(figsize=(7, 4))
-for index in range(p3d_Mpc.shape[1]):
+for index in range(P3D_Mpc.shape[1]):
     sel = valid_sel[:, index]
-    k_Mpc = k3d_Mpc[sel, index]
+    k_iMpc = k3d_iMpc[sel, index]
     label = rf"$\mu$={np.mean(mu3d[:, index]):.2f}"
     ax.errorbar(
-        k_Mpc,
-        k_Mpc**2 * p3d_Mpc[sel, index],
-        yerr=k_Mpc**2 * gaussian_std[sel, index],
+        k_iMpc,
+        k_iMpc**2 * P3D_Mpc[sel, index],
+        yerr=k_iMpc**2 * gaussian_std[sel, index],
         label=label,
     )
 ax.set(xscale="log", yscale="log", xlabel=r"$k$ [Mpc$^{-1}$]", ylabel=r"$k^2 P_{3D}$")
@@ -229,13 +229,13 @@ fitter = ArinyoFitter(bounds=bounds)
 fitter.prepare_simulation_external(
     z=z,
     cosmo_params=cosmo,
-    k3d_Mpc=k3d_Mpc,
+    k3d_iMpc=k3d_iMpc,
     mu3d=mu3d,
-    p3d_Mpc=p3d_Mpc,
+    P3D_Mpc=P3D_Mpc,
     std_p3d=fractional_p3d,
-    k1d_Mpc=k1d_Mpc,
-    p1d_Mpc=p1d_Mpc,
-    std_p1d=np.full_like(p1d_Mpc, P1D_FRACTIONAL_FLOOR),
+    k1d_iMpc=k1d_iMpc,
+    P1D_Mpc=P1D_Mpc,
+    std_p1d=np.full_like(P1D_Mpc, P1D_FRACTIONAL_FLOOR),
     ini_params=initial_parameters,
     k3d_edges=k3d_edges,
     mu_edges=mu_edges,
@@ -314,10 +314,10 @@ p1d_data = fitter.data.p1d
 fig, axes = plt.subplots(2, figsize=(8, 7), sharex=False)
 for index in range(0, p3d_data.shape[1], 1):
     color = f"C{index}"
-    k_Mpc = fitter.data.k3d[:, index]
-    factor = k_Mpc**3 / (2 * np.pi**2)
-    axes[0].plot(k_Mpc, factor * p3d_data[:, index], color=color)
-    axes[0].plot(k_Mpc, factor * p3d_fit[:, index], "--", color=color)
+    k_iMpc = fitter.data.k3d[:, index]
+    factor = k_iMpc**3 / (2 * np.pi**2)
+    axes[0].plot(k_iMpc, factor * p3d_data[:, index], color=color)
+    axes[0].plot(k_iMpc, factor * p3d_fit[:, index], "--", color=color)
 axes[0].set(xscale="log", yscale="log", ylabel=r"$k^3 P_{3D}/(2\pi^2)$")
 
 axes[1].plot(fitter.data.k1d, fitter.data.k1d * p1d_data / np.pi, label="ACCEL2")
@@ -338,10 +338,10 @@ fig.tight_layout()
 fig, ax = plt.subplots(figsize=(9, 6))
 colors = plt.get_cmap("turbo")(np.linspace(0.05, 0.95, p3d_data.shape[1]))
 for index in range(0, p3d_data.shape[1]):
-    k_Mpc = fitter.data.k3d[:, index]
+    k_iMpc = fitter.data.k3d[:, index]
     valid = (
-        np.isfinite(k_Mpc)
-        & (k_Mpc > 0)
+        np.isfinite(k_iMpc)
+        & (k_iMpc > 0)
         & np.isfinite(p3d_data[:, index])
         & np.isfinite(p3d_fit[:, index])
     )
@@ -350,18 +350,18 @@ for index in range(0, p3d_data.shape[1]):
     plin_Mpc = fitter.data.power_model.linear.get_linP_Mpc(
         fitter.data.linear,
         fitter.data.z,
-        k_Mpc[valid],
+        k_iMpc[valid],
     )
     mu_label = np.mean(fitter.data.mu3d[valid, index])
     ax.plot(
-        k_Mpc[valid],
+        k_iMpc[valid],
         p3d_data[valid, index] / plin_Mpc,
         ".:",
         color=colors[index],
         label=rf"$\mu\simeq {mu_label:.2f}$",
     )
     ax.plot(
-        k_Mpc[valid],
+        k_iMpc[valid],
         p3d_fit[valid, index] / plin_Mpc,
         "--",
         color=colors[index],
@@ -478,13 +478,13 @@ def fit_accel2_redshifts(
     iz_list = [int(np.argmin(np.abs(z_data - zz))) for zz in z_list]
 
     # ---- redshift-independent inputs: grids, cuts, edges, lattice modes, errors
-    k3d_all = np.asarray(data_all["k3d_Mpc"], dtype=float)
+    k3d_all = np.asarray(data_all["k3d_iMpc"], dtype=float)
     mu3d_all = np.asarray(data_all["mu3d"], dtype=float)
     mask_3d = (k3d_all[:, 0] > kmin_3d_Mpc) & (k3d_all[:, 0] <= kmax_3d_Mpc)
     k3d_sel = k3d_all[mask_3d]
     mu3d_sel = mu3d_all[mask_3d]
 
-    k1d_all = np.asarray(data_all["k1d_Mpc"], dtype=float)
+    k1d_all = np.asarray(data_all["k1d_iMpc"], dtype=float)
     mask_1d = (k1d_all > kmin_1d_Mpc) & (k1d_all <= kmax_1d_Mpc)
     k1d_sel = k1d_all[mask_1d]
     std_p1d = np.full_like(k1d_sel, p1d_fractional_floor)
@@ -544,12 +544,12 @@ def fit_accel2_redshifts(
         z_fit = z_data[iz_fit]
 
         # ---- redshift-dependent data
-        power = np.asarray(data_all["p3d_Mpc"][iz_fit], dtype=float)[mask_3d]
+        power = np.asarray(data_all["P3D_Mpc"][iz_fit], dtype=float)[mask_3d]
         valid = np.isfinite(power) & (power > 0)
         if not np.array_equal(populated, valid):
             raise ValueError(f"z={z_fit}: the lattice and the data populate different cells.")
         power = np.where(valid, power, np.nan)
-        p1d = np.asarray(data_all["p1d_Mpc"][iz_fit], dtype=float)[mask_1d]
+        p1d = np.asarray(data_all["P1D_Mpc"][iz_fit], dtype=float)[mask_1d]
 
         f_z = cosmo.get_growth_rate(z_fit)
 
@@ -576,12 +576,12 @@ def fit_accel2_redshifts(
         fitter_z.prepare_simulation_external(
             z=z_fit,
             cosmo_params=cosmo,
-            k3d_Mpc=k3d_sel,
+            k3d_iMpc=k3d_sel,
             mu3d=mu3d_sel,
-            p3d_Mpc=power,
+            P3D_Mpc=power,
             std_p3d=frac_p3d,
-            k1d_Mpc=k1d_sel,
-            p1d_Mpc=p1d,
+            k1d_iMpc=k1d_sel,
+            P1D_Mpc=p1d,
             std_p1d=std_p1d,
             ini_params=ini,
             k3d_edges=k_edges,
@@ -731,23 +731,23 @@ iz = np.argmin(np.abs(data_all["z"] - Z_FIT))
 z = data_all["z"][iz]
 print(f"Loaded ACCEL2 {SIM_LABEL} at z={z:.2f}")
 
-k3d_all = np.asarray(data_all["k3d_Mpc"], dtype=float)
+k3d_all = np.asarray(data_all["k3d_iMpc"], dtype=float)
 mask_3d = (k3d_all[:, 0] > kmin_3d_Mpc) & (k3d_all[:, 0] <= kmax_3d_Mpc)
-k3d_Mpc = k3d_all[mask_3d]
+k3d_iMpc = k3d_all[mask_3d]
 mu3d = np.asarray(data_all["mu3d"], dtype=float)[mask_3d]
-p3d_Mpc = np.asarray(data_all["p3d_Mpc"][iz], dtype=float)[mask_3d]
-valid_sel = np.isfinite(p3d_Mpc) & (p3d_Mpc > 0)
-p3d_Mpc = np.where(valid_sel, p3d_Mpc, np.nan)
+P3D_Mpc = np.asarray(data_all["P3D_Mpc"][iz], dtype=float)[mask_3d]
+valid_sel = np.isfinite(P3D_Mpc) & (P3D_Mpc > 0)
+P3D_Mpc = np.where(valid_sel, P3D_Mpc, np.nan)
 
-k1d_all_Mpc = np.asarray(data_all["k1d_Mpc"], dtype=float)
+k1d_all_Mpc = np.asarray(data_all["k1d_iMpc"], dtype=float)
 mask_1d = (k1d_all_Mpc > kmin_1d_Mpc) & (k1d_all_Mpc <= kmax_1d_Mpc)
-k1d_Mpc = k1d_all_Mpc[mask_1d]
-p1d_Mpc = np.asarray(data_all["p1d_Mpc"][iz], dtype=float)[mask_1d]
+k1d_iMpc = k1d_all_Mpc[mask_1d]
+P1D_Mpc = np.asarray(data_all["P1D_Mpc"][iz], dtype=float)[mask_1d]
 
 # ---- bin geometry, lattice modes and fractional errors
 boxsize_Mpc = 160 / hh
-dk_Mpc = k3d_all[1, 0] - k3d_all[0, 0]
-k3d_edges = np.append(k3d_Mpc[:, 0] - 0.5 * dk_Mpc, k3d_Mpc[-1, 0] + 0.5 * dk_Mpc)
+dk_iMpc = k3d_all[1, 0] - k3d_all[0, 0]
+k3d_edges = np.append(k3d_iMpc[:, 0] - 0.5 * dk_iMpc, k3d_iMpc[-1, 0] + 0.5 * dk_iMpc)
 mu_edges = np.linspace(0, 1, mu3d.shape[1] + 1)
 k_mu_geometry = get_P3D_k_mu_modes_from_edges(
     k3d_edges, mu_edges, Lbox_Mpc=boxsize_Mpc, max_discrete_modes=256
@@ -755,7 +755,7 @@ k_mu_geometry = get_P3D_k_mu_modes_from_edges(
 mode_counts_full = k_mu_geometry[1]
 if not np.array_equal(mode_counts_full > 0, valid_sel):
     raise ValueError("The lattice and the data populate different cells.")
-gaussian_fractional_p3d = np.full_like(p3d_Mpc, np.nan)
+gaussian_fractional_p3d = np.full_like(P3D_Mpc, np.nan)
 gaussian_fractional_p3d[valid_sel] = (
     gaussian_p3d_relative_error(mode_counts_full[valid_sel], count_convention="full")
     / P3D_GAUSSIAN_FACTOR
@@ -787,13 +787,13 @@ fitter = ArinyoFitter(bounds=bounds)
 fitter.prepare_simulation_external(
     z=z,
     cosmo_params=cosmo,
-    k3d_Mpc=k3d_Mpc,
+    k3d_iMpc=k3d_iMpc,
     mu3d=mu3d,
-    p3d_Mpc=p3d_Mpc,
+    P3D_Mpc=P3D_Mpc,
     std_p3d=fractional_p3d,
-    k1d_Mpc=k1d_Mpc,
-    p1d_Mpc=p1d_Mpc,
-    std_p1d=np.full_like(p1d_Mpc, P1D_FRACTIONAL_FLOOR),
+    k1d_iMpc=k1d_iMpc,
+    P1D_Mpc=P1D_Mpc,
+    std_p1d=np.full_like(P1D_Mpc, P1D_FRACTIONAL_FLOOR),
     ini_params=initial_parameters,
     k3d_edges=k3d_edges,
     mu_edges=mu_edges,
@@ -1236,11 +1236,11 @@ fig, axes = plt.subplots(
 )
 colors = plt.get_cmap("turbo")(np.linspace(0.05, 0.95, p3d_data.shape[1]))
 for index in range(p3d_data.shape[1]):
-    k_Mpc = fitter.data.k3d[:, index]
+    k_iMpc = fitter.data.k3d[:, index]
     valid = np.isfinite(p3d_data[:, index]) & np.isfinite(p3d_med[:, index])
     if not np.any(valid):
         continue
-    k_v = k_Mpc[valid]
+    k_v = k_iMpc[valid]
     plin = fitter.data.power_model.linear.get_linP_Mpc(fitter.data.linear, fitter.data.z, k_v)
     color = colors[index]
     data_v = p3d_data[valid, index]

@@ -2,11 +2,11 @@
 
 ## Purpose and active layout
 
-ForestFlow emulates Arinyo flux-power parameters with a Gaussian process (`forest_mpg_gp`, no torch needed) or a conditional invertible neural network (`forest_mpg_cinn`, `[cinn]` extra) and predicts P3D/P1D. LaCE owns cosmology and base archives; cup1d consumes the P1D adapter.
+ForestFlow emulates Arinyo flux-power parameters with a Gaussian process (`forest_mpg_gp`, no torch needed; the emulator used by cup1d and lya_interface) or a conditional invertible neural network (`forest_mpg_cinn`, `[cinn]` extra; kept for the 2025 paper figures) and predicts P3D/P1D. LaCE owns cosmology and base archives; cup1d consumes the P1D adapter.
 
 - Emulator/inference: `forestflow/emulator/loading.py` (`load_emulator`), `arinyo_gp.py`, `p3d_cinn.py`, `network.py`, `training.py`, `bundle.py`; downstream P1D adapter: `forestflow/emulator/p1d.py`.
 - Physical model and LaCE adapter: `forestflow/model/`; projections/binning/covariances: `forestflow/statistics/`; archive extensions: `forestflow/archive/`; model fitting: `forestflow/fitting/`.
-- Scientific contracts: `forestflow/conventions.py`; supported examples: `notebooks/Tutorials/`; publication reproductions: `notebooks/Figures/`.
+- Scientific contracts: `forestflow/conventions.py`; supported examples: `notebooks/Tutorials/`; GP training and validation: `notebooks/arinyo_gp/`; publication reproductions: `notebooks/Figures_CM2025/` (cINN paper) and `notebooks/Figures_CM2026/`.
 - `notebooks/developers/` includes exploratory/legacy work. The priors analysis (`forestflow/priors/`: `processing`, `loaders`, `importance`, `plots`; used by `notebooks/Figures_CM2026`) and plotting modules are not production inference paths. ForestFlow must never import cup1d or lya_interface (they depend on ForestFlow); cup1d-chain decoding lives in `cup1d.postprocessing.forestflow_priors`.
 - Data paths: package data through `forestflow.paths.get_data_path()`, external analysis data through `forestflow.paths.get_lya_data_path()` (`LYA_DATA_PATH`); never hard-code user paths. Plotting functions call `forestflow.plots.style.apply_house_style()` (via `@house_style`); never set rcParams at import.
 
@@ -39,7 +39,7 @@ ForestFlow emulates Arinyo flux-power parameters with a Gaussian process (`fores
 - Distinguish variation across latent samples from calibrated emulator prediction error and from simulation sample variance. State which uncertainty a covariance represents.
 - Training changes must preserve validation isolation and best-validation-checkpoint selection. Do not retrain bundled scientific models during routine API work.
 - Preserve the bias/bias_eta growth convention: the large-scale factor is `(bias + bias_eta*f*mu**2)**2`. Do not interchange beta and bias_eta without the required conversion.
-- P1D projection uses `integral dln(k_perp) k_perp**2 P3D/(2*pi)`. Check transverse cutoffs and quadrature convergence against analytic examples and high-resolution integration.
+- P1D projection is `integral dln(k_perp) k_perp**2 P3D/(2*pi)`; the default quadrature (`P1DIntegratorKMu`) evaluates it as `1/(2 pi) int k**2 P3D(k, mu=k_par/k) dln k` with split Gauss-Legendre nodes (32 below and 32 above 0.4/Mpc, k_perp in [1e-4, 100]/Mpc); `P1DIntegrator` is the ln(k_perp) rule. cup1d chooses the rule through its `projection` YAML block. Check transverse cutoffs and quadrature convergence against analytic examples and high-resolution integration (`notebooks/emulator/convergence_p1d_quadrature.py`).
 - Match bin averaging to the estimator: log-coordinate averages, phase-space weights, and discrete mode averages are different operations. Preserve padded-grid masks and cell-edge conventions.
 - Scalar and batched P1D must agree with controlled latent indices. Cosmology caches must key the actually cached cosmology, including an explicit return to fiducial after a perturbed call.
 - Keep optional cross-power dependencies lazy; P3D/P1D users should not require `hankl` unless using cross-power features.

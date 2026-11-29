@@ -5,8 +5,8 @@ by ``emulator_label``::
 
     from forestflow.emulator import load_emulator
 
-    emulator = load_emulator()                    # cINN, "forest_mpg_cinn"
-    emulator = load_emulator("forest_mpg_gp")     # Gaussian process
+    emulator = load_emulator()                    # Gaussian process, "forest_mpg_gp"
+    emulator = load_emulator("forest_mpg_cinn")   # cINN (2025 figures only)
 
 Both return an object whose ``evaluate(emu_params)`` maps the six emulator
 inputs to the eight Arinyo parameters. Options specific to one emulator are
@@ -43,12 +43,13 @@ def gp_emulator_path(emulator_label: str) -> str:
     )
 
 
-def load_emulator(emulator_label: str | None = DEFAULT_EMULATOR_KEY, **kwargs: Any):
-    """Load an Arinyo-parameter emulator by label, with default options.
+def load_emulator(emulator_label: str | None = "forest_mpg_gp", **kwargs: Any):
+    """
+    Load an Arinyo-parameter emulator by label, with default options.
 
     Parameters
     ----------
-    emulator_label : str, default="forest_mpg_cinn"
+    emulator_label : str, default="forest_mpg_gp"
         ``"forest_mpg_cinn"`` loads the cINN (:class:`P3DEmulator`);
         ``"forest_mpg_gp"`` loads the Gaussian process
         (:class:`ArinyoGPEmulator`). Any other label is treated as a cINN
@@ -75,7 +76,8 @@ def load_emulator(emulator_label: str | None = DEFAULT_EMULATOR_KEY, **kwargs: A
 
 
 def load_l1o_emulator(emulator_label: str, simulation_index: int, simulation_label: str):
-    """Load the leave-one-out emulator that excluded one hypercube simulation.
+    """
+    Load the leave-one-out emulator that excluded one hypercube simulation.
 
     Parameters
     ----------

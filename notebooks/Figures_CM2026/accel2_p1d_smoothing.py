@@ -82,8 +82,8 @@ with h5py.File(NYX_FILE, "r") as ff:
             [np.array(grp[f"individual_axes/{ax}/1d power"])["Pk1d"] for ax in "xyz"]
         )
         raw[zz] = {
-            "k_Mpc": p1d["k"],
-            "p1d_Mpc": p1d["Pk1d"],
+            "k_iMpc": p1d["k"],
+            "P1D_Mpc": p1d["Pk1d"],
             "p1d_axes": axes,
             "Fbar": grp.attrs["Fbar"],
         }
@@ -101,10 +101,10 @@ if os.path.isdir(PATH_ACCEL2_TXT):
     txt = load_data(PATH_ACCEL2_TXT)
     for zz in Z_PLOT:
         iz = int(np.argmin(np.abs(txt["z"] - zz)))
-        p_nyx = np.interp(txt["k1d_Mpc"], raw[zz]["k_Mpc"], raw[zz]["p1d_Mpc"])
-        rel = txt["p1d_Mpc"][iz] / p_nyx - 1
+        p_nyx = np.interp(txt["k1d_iMpc"], raw[zz]["k_iMpc"], raw[zz]["P1D_Mpc"])
+        rel = txt["P1D_Mpc"][iz] / p_nyx - 1
         print(f"z={zz}: max |txt/nyx - 1| = {np.max(np.abs(rel)):.2e}; "
-              f"first k txt {txt['k1d_Mpc'][:2]}, nyx {raw[zz]['k_Mpc'][:2]}")
+              f"first k txt {txt['k1d_iMpc'][:2]}, nyx {raw[zz]['k_iMpc'][:2]}")
 else:
     print("text files not found, skipping cross-check")
 
@@ -120,16 +120,16 @@ emulator = set_emulator(EMULATOR_LABEL)
 print("emu_type:", emulator.emu_type, " kmax_Mpc:", emulator.kmax_Mpc)
 
 list_data = [
-    {"z": zz, "k_Mpc": raw[zz]["k_Mpc"].copy(), "p1d_Mpc": raw[zz]["p1d_Mpc"].copy(), "mF": raw[zz]["mF"]}
+    {"z": zz, "k_iMpc": raw[zz]["k_iMpc"].copy(), "P1D_Mpc": raw[zz]["P1D_Mpc"].copy(), "mF": raw[zz]["mF"]}
     for zz in Z_PLOT
 ]
 apply_smoothing(emulator, list_data)
 for ii, zz in enumerate(Z_PLOT):
-    raw[zz]["p1d_lace"] = list_data[ii]["p1d_Mpc_smooth"]
+    raw[zz]["p1d_lace"] = list_data[ii]["P1D_Mpc_smooth"]
     # the ForestFlow template alone, without the five-parameter correction:
     # interpolated at the mock mean flux exactly as inside apply_smoothing
     raw[zz]["p1d_template"] = np.interp(
-        raw[zz]["k_Mpc"], emulator.input_norm["k_Mpc"], emulator.norm_imF(raw[zz]["mF"])
+        raw[zz]["k_iMpc"], emulator.input_norm["k_iMpc"], emulator.norm_imF(raw[zz]["mF"])
     )
 
 # %% [markdown]
@@ -146,18 +146,18 @@ sim_cosmo = cosmologies.set_cosmo(cosmo_label="accel2")
 for zz in Z_PLOT:
     iz = int(np.argmin(np.abs(np.asarray(desi.z) - zz)))
     assert abs(desi.z[iz] - zz) < 1e-3, f"no DESI bin at z={zz}"
-    dkms_dMpc = sim_cosmo.get_dkms_diMpc(zz)
-    k_kms = np.asarray(desi.k_kms[iz])
-    keep = k_kms * dkms_dMpc >= raw[zz]["k_Mpc"][raw[zz]["k_Mpc"] > 0].min()
-    raw[zz]["dkms_dMpc"] = dkms_dMpc
-    raw[zz]["desi_k_kms"] = k_kms[keep]
+    dkms_diMpc = sim_cosmo.get_dkms_diMpc(zz)
+    k_ikms = np.asarray(desi.k_ikms[iz])
+    keep = k_ikms * dkms_diMpc >= raw[zz]["k_iMpc"][raw[zz]["k_iMpc"] > 0].min()
+    raw[zz]["dkms_diMpc"] = dkms_diMpc
+    raw[zz]["desi_k_ikms"] = k_ikms[keep]
     raw[zz]["desi_sig_frac"] = (
-        np.sqrt(np.diag(desi.cov_Pk_kms[iz]))[keep] / np.asarray(desi.Pk_kms[iz])[keep]
+        np.sqrt(np.diag(desi.cov_P1D_kms[iz]))[keep] / np.asarray(desi.P1D_kms[iz])[keep]
     )
-    kmax_Mpc_desi = k_kms[keep].max() * dkms_dMpc
+    kmax_Mpc_desi = k_ikms[keep].max() * dkms_diMpc
     if kmax_Mpc_desi > emulator.kmax_Mpc:
         print(f"z={zz}: DESI k_max = {kmax_Mpc_desi:.2f}/Mpc beyond the LaCE smoothing range")
-    print(f"z={zz}: DESI k range {k_kms[keep].min():.4f}-{k_kms[keep].max():.4f} s/km, "
+    print(f"z={zz}: DESI k range {k_ikms[keep].min():.4f}-{k_ikms[keep].max():.4f} s/km, "
           f"sigma/P {raw[zz]['desi_sig_frac'].min():.3f}-{raw[zz]['desi_sig_frac'].max():.3f}")
 
 # %% [markdown]
@@ -179,24 +179,24 @@ N_KNOTS_VAR = [2, 5]  # robustness variants
 PAD_FIT = 0.1  # padding of the fit range in ln k, avoids edge effects at the DESI limits
 
 
-def fit_spline(k_Mpc, p1d_Mpc, kmin_Mpc, kmax_Mpc, n_knots):
+def fit_spline(k_iMpc, P1D_Mpc, kmin_Mpc, kmax_Mpc, n_knots):
     """LSQ cubic spline of ln P(ln k) between kmin and kmax with n_knots interior knots."""
     pad = np.exp(PAD_FIT)
-    mask = (k_Mpc >= kmin_Mpc / pad) & (k_Mpc <= kmax_Mpc * pad)
-    xx, yy = np.log(k_Mpc[mask]), np.log(p1d_Mpc[mask])
+    mask = (k_iMpc >= kmin_Mpc / pad) & (k_iMpc <= kmax_Mpc * pad)
+    xx, yy = np.log(k_iMpc[mask]), np.log(P1D_Mpc[mask])
     knots = np.linspace(xx[0], xx[-1], n_knots + 2)[1:-1]
     return LSQUnivariateSpline(xx, yy, knots, k=3), mask
 
 
 for zz in Z_PLOT:
     d = raw[zz]
-    kmin_Mpc = d["desi_k_kms"].min() * d["dkms_dMpc"]
-    kmax_Mpc = d["desi_k_kms"].max() * d["dkms_dMpc"]
+    kmin_Mpc = d["desi_k_ikms"].min() * d["dkms_diMpc"]
+    kmax_Mpc = d["desi_k_ikms"].max() * d["dkms_diMpc"]
     d["p1d_spline_var"] = {}
     for nk in [N_KNOTS] + N_KNOTS_VAR:
-        spl, mask = fit_spline(d["k_Mpc"], d["p1d_Mpc"], kmin_Mpc, kmax_Mpc, nk)
-        pp = np.full_like(d["k_Mpc"], np.nan)
-        pp[mask] = np.exp(spl(np.log(d["k_Mpc"][mask])))
+        spl, mask = fit_spline(d["k_iMpc"], d["P1D_Mpc"], kmin_Mpc, kmax_Mpc, nk)
+        pp = np.full_like(d["k_iMpc"], np.nan)
+        pp[mask] = np.exp(spl(np.log(d["k_iMpc"][mask])))
         d["p1d_spline_var"][nk] = pp
     d["p1d_spline"] = d["p1d_spline_var"][N_KNOTS]
 
@@ -204,7 +204,7 @@ for zz in Z_PLOT:
 # #### Figure
 #
 # Everything in s/km, as the DESI measurements:
-# k_kms = k_Mpc / (dv/dx), P_kms = P_Mpc (dv/dx), so k P1D/pi is unchanged.
+# k_ikms = k_iMpc / (dv/dx), P_kms = P_Mpc (dv/dx), so k P1D/pi is unchanged.
 # Top: k P1D/pi at all redshifts (points raw, solid LaCE smoothing, dashed
 # spline, dotted ForestFlow template alone, before the five-parameter
 # correction). Below, one panel per redshift: each smoothing divided by the raw
@@ -223,21 +223,21 @@ fig, ax = plt.subplots(
 for jj, zz in enumerate(Z_PLOT):
     d = raw[zz]
     col = f"C{jj}"
-    k_kms = d["k_Mpc"] / d["dkms_dMpc"]
-    kmin, kmax = d["desi_k_kms"].min(), d["desi_k_kms"].max()
-    in_fit = (k_kms >= kmin) & (k_kms <= kmax)
-    kp = k_kms * d["p1d_Mpc"] * d["dkms_dMpc"] / np.pi  # = k_Mpc P_Mpc / pi
+    k_ikms = d["k_iMpc"] / d["dkms_diMpc"]
+    kmin, kmax = d["desi_k_ikms"].min(), d["desi_k_ikms"].max()
+    in_fit = (k_ikms >= kmin) & (k_ikms <= kmax)
+    kp = k_ikms * d["P1D_Mpc"] * d["dkms_diMpc"] / np.pi  # = k_iMpc P_Mpc / pi
 
-    ax[0].plot(k_kms[in_fit], kp[in_fit], ".", color=col, ms=3, alpha=0.6)
-    ax[0].plot(k_kms[in_fit], (d["k_Mpc"] * d["p1d_lace"] / np.pi)[in_fit], "-", color=col, label=rf"$z={zz}$")
-    ax[0].plot(k_kms[in_fit], (d["k_Mpc"] * d["p1d_spline"] / np.pi)[in_fit], "--", color="k", lw=1)
-    ax[0].plot(k_kms[in_fit], (d["k_Mpc"] * d["p1d_template"] / np.pi)[in_fit], ":", color=col, lw=1.5)
+    ax[0].plot(k_ikms[in_fit], kp[in_fit], ".", color=col, ms=3, alpha=0.6)
+    ax[0].plot(k_ikms[in_fit], (d["k_iMpc"] * d["p1d_lace"] / np.pi)[in_fit], "-", color=col, label=rf"$z={zz}$")
+    ax[0].plot(k_ikms[in_fit], (d["k_iMpc"] * d["p1d_spline"] / np.pi)[in_fit], "--", color="k", lw=1)
+    ax[0].plot(k_ikms[in_fit], (d["k_iMpc"] * d["p1d_template"] / np.pi)[in_fit], ":", color=col, lw=1.5)
 
     axr = ax[1 + jj]
-    axr.fill_between(d["desi_k_kms"], -d["desi_sig_frac"], d["desi_sig_frac"], color="0.85", lw=0)
-    axr.plot(k_kms[in_fit], (d["p1d_lace"] / d["p1d_Mpc"] - 1)[in_fit], "-", color=col, lw=1.2)
-    axr.plot(k_kms[in_fit], (d["p1d_spline"] / d["p1d_Mpc"] - 1)[in_fit], "--", color="k", lw=1)
-    axr.plot(k_kms[in_fit], (d["p1d_template"] / d["p1d_Mpc"] - 1)[in_fit], ":", color=col, lw=1.5)
+    axr.fill_between(d["desi_k_ikms"], -d["desi_sig_frac"], d["desi_sig_frac"], color="0.85", lw=0)
+    axr.plot(k_ikms[in_fit], (d["p1d_lace"] / d["P1D_Mpc"] - 1)[in_fit], "-", color=col, lw=1.2)
+    axr.plot(k_ikms[in_fit], (d["p1d_spline"] / d["P1D_Mpc"] - 1)[in_fit], "--", color="k", lw=1)
+    axr.plot(k_ikms[in_fit], (d["p1d_template"] / d["P1D_Mpc"] - 1)[in_fit], ":", color=col, lw=1.5)
     axr.axhline(0, color="0.4", lw=0.8)
     axr.set_ylim(-YLIM_RES, YLIM_RES)
     axr.text(0.02, 0.85, rf"$z={zz}$", transform=axr.transAxes, fontsize=ftsize - 2)
@@ -274,19 +274,19 @@ plt.savefig("figs/accel2_p1d_smoothing.png")
 
 def max_diff(d, num, den):
     """Max |num/den - 1| on the DESI k grid, in per cent and in DESI sigma."""
-    k_kms = d["k_Mpc"] / d["dkms_dMpc"]
+    k_ikms = d["k_iMpc"] / d["dkms_diMpc"]
     ratio = num / den - 1
     ok = np.isfinite(ratio)
-    diff = np.interp(d["desi_k_kms"], k_kms[ok], ratio[ok])
+    diff = np.interp(d["desi_k_ikms"], k_ikms[ok], ratio[ok])
     return 100 * np.max(np.abs(diff)), np.max(np.abs(diff) / d["desi_sig_frac"])
 
 
 for zz in Z_PLOT:
     print()
     d = raw[zz]
-    rows = [("template/raw", d["p1d_template"], d["p1d_Mpc"]), ("LaCE/raw", d["p1d_lace"], d["p1d_Mpc"])]
+    rows = [("template/raw", d["p1d_template"], d["P1D_Mpc"]), ("LaCE/raw", d["p1d_lace"], d["P1D_Mpc"])]
     for nk in [N_KNOTS] + N_KNOTS_VAR:
-        rows.append((f"spline{nk}/raw", d["p1d_spline_var"][nk], d["p1d_Mpc"]))
+        rows.append((f"spline{nk}/raw", d["p1d_spline_var"][nk], d["P1D_Mpc"]))
     for lab, num, den in rows:
         pc, nsig = max_diff(d, num, den)
         print(f"z={zz} {lab:14s} - 1: max {pc:5.2f}%, max |diff|/sigma {nsig:.2f}")

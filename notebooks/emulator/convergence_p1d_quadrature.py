@@ -53,6 +53,7 @@ import forestflow
 from forestflow.archive.gadget_archive import GadgetArchive3D
 from forestflow.model.arinyo import ArinyoModel
 from forestflow.statistics.p1d import P1D_Mpc, P1DIntegrator, P1DIntegratorKMu
+from lace.conventions import canonicalize_unit_keys
 from lace.cosmo import cosmology
 
 # %% [markdown]
@@ -123,7 +124,8 @@ def p1d_all(integrator):
 # ## Emulator error to compare with
 
 # %%
-cov = np.load(
+# covariance files written before the k_iMpc convention store k_Mpc_zk
+cov = canonicalize_unit_keys(np.load(
     os.path.join(
         os.path.dirname(forestflow.__path__[0]),
         "data",
@@ -131,13 +133,13 @@ cov = np.load(
         f"l1O_cov_{emulator_label}.npy",
     ),
     allow_pickle=True,
-).item()
+).item())
 
 sigma_emu = np.zeros((len(points), len(k_par)))
 for ii, sim in enumerate(points):
     sel = cov["zz_zk"] == cov["zz"][np.argmin(np.abs(cov["zz"] - sim["z"]))]
     sigma = np.sqrt(np.diag(cov["cov_zk"])[sel])
-    sigma_emu[ii] = np.interp(k_par, cov["k_Mpc_zk"][sel], sigma)
+    sigma_emu[ii] = np.interp(k_par, cov["k_iMpc_zk"][sel], sigma)
 
 # %% [markdown]
 # ## Reference and node scans

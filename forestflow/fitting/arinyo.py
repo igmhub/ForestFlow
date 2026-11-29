@@ -262,12 +262,12 @@ class ArinyoFitter:
         *,
         z: float,
         cosmo_params: Mapping[str, Any] | cosmology.Cosmology,
-        k3d_Mpc: ArrayLike,
+        k3d_iMpc: ArrayLike,
         mu3d: ArrayLike,
-        p3d_Mpc: ArrayLike,
+        P3D_Mpc: ArrayLike,
         std_p3d: ArrayLike,
-        k1d_Mpc: ArrayLike,
-        p1d_Mpc: ArrayLike,
+        k1d_iMpc: ArrayLike,
+        P1D_Mpc: ArrayLike,
         std_p1d: ArrayLike,
         ini_params: Mapping[str, Any] | None = None,
         k3d_edges: ArrayLike | None = None,
@@ -300,11 +300,11 @@ class ArinyoFitter:
             Parameters accepted by :class:`lace.cosmo.cosmology.Cosmology`,
             or an existing instance. Passing an instance reuses its CAMB
             results, e.g. when fitting several redshifts of one simulation.
-        k3d_Mpc, mu3d, p3d_Mpc, std_p3d : array_like
+        k3d_iMpc, mu3d, P3D_Mpc, std_p3d : array_like
             Matching P3D coordinates, values, and positive fractional errors.
-            Empty cells may be NaN in ``p3d_Mpc`` and ``std_p3d``; the
+            Empty cells may be NaN in ``P3D_Mpc`` and ``std_p3d``; the
             objective skips them, as for MP-Gadget.
-        k1d_Mpc, p1d_Mpc, std_p1d : array_like
+        k1d_iMpc, P1D_Mpc, std_p1d : array_like
             Matching P1D coordinates, values, and positive fractional errors.
         ini_params : mapping, optional
             Initial Arinyo parameters; model defaults are used if omitted.
@@ -327,18 +327,18 @@ class ArinyoFitter:
             If corresponding arrays differ in shape, an error is non-positive,
             or the hybrid geometry is incomplete or inconsistent.
         """
-        k3d_Mpc = np.asarray(k3d_Mpc, dtype=float)
+        k3d_iMpc = np.asarray(k3d_iMpc, dtype=float)
         mu3d = np.asarray(mu3d, dtype=float)
-        p3d_Mpc = np.asarray(p3d_Mpc, dtype=float)
+        P3D_Mpc = np.asarray(P3D_Mpc, dtype=float)
         std_p3d = np.asarray(std_p3d, dtype=float)
-        k1d_Mpc = np.asarray(k1d_Mpc, dtype=float)
-        p1d_Mpc = np.asarray(p1d_Mpc, dtype=float)
+        k1d_iMpc = np.asarray(k1d_iMpc, dtype=float)
+        P1D_Mpc = np.asarray(P1D_Mpc, dtype=float)
         std_p1d = np.asarray(std_p1d, dtype=float)
-        if not (k3d_Mpc.shape == mu3d.shape == p3d_Mpc.shape == std_p3d.shape):
+        if not (k3d_iMpc.shape == mu3d.shape == P3D_Mpc.shape == std_p3d.shape):
             raise ValueError(
                 "P3D coordinates, values, and uncertainties must share a shape"
             )
-        if not (k1d_Mpc.shape == p1d_Mpc.shape == std_p1d.shape):
+        if not (k1d_iMpc.shape == P1D_Mpc.shape == std_p1d.shape):
             raise ValueError(
                 "P1D coordinates, values, and uncertainties must share a shape"
             )
@@ -359,7 +359,7 @@ class ArinyoFitter:
                 )
             k3d_edges = np.asarray(k3d_edges, dtype=float)
             mu_edges = np.asarray(mu_edges, dtype=float)
-            if p3d_Mpc.shape != (len(k3d_edges) - 1, len(mu_edges) - 1):
+            if P3D_Mpc.shape != (len(k3d_edges) - 1, len(mu_edges) - 1):
                 raise ValueError("P3D shape must be (len(k3d_edges)-1, len(mu_edges)-1)")
             if k_mu_geometry is None:
                 k_mu_geometry = get_P3D_k_mu_modes_from_edges(
@@ -370,11 +370,11 @@ class ArinyoFitter:
                 )
             k_mu_modes, mode_counts = k_mu_geometry
             mode_counts = np.asarray(mode_counts)
-            if mode_counts.shape != p3d_Mpc.shape:
+            if mode_counts.shape != P3D_Mpc.shape:
                 raise ValueError("k_mu_geometry does not match the P3D shape")
             # empty cells are NaN in the model and skipped by the objective,
             # as for MP-Gadget; a measured cell must contain lattice modes
-            if np.any((mode_counts == 0) & np.isfinite(p3d_Mpc)):
+            if np.any((mode_counts == 0) & np.isfinite(P3D_Mpc)):
                 raise ValueError("measured P3D cells without lattice modes")
 
         if isinstance(cosmo_params, cosmology.Cosmology):
@@ -401,12 +401,12 @@ class ArinyoFitter:
             linear=linear,
             power_model=power_model,
             ini_params=dict(defaults),
-            k1d=k1d_Mpc,
-            p1d=p1d_Mpc,
+            k1d=k1d_iMpc,
+            p1d=P1D_Mpc,
             std_p1d=std_p1d,
-            k3d=k3d_Mpc,
+            k3d=k3d_iMpc,
             mu3d=mu3d,
-            p3d=p3d_Mpc,
+            p3d=P3D_Mpc,
             std_p3d=std_p3d,
         )
 
@@ -523,8 +523,8 @@ class ArinyoFitter:
         Parameters
         ----------
         sim : mapping
-            Archive snapshot containing ``k3d_Mpc``, ``mu3d``, and
-            ``p3d_Mpc`` arrays on the native MP-Gadget radial-bin grid.
+            Archive snapshot containing ``k3d_iMpc``, ``mu3d``, and
+            ``P3D_Mpc`` arrays on the native MP-Gadget radial-bin grid.
 
         Returns
         -------
@@ -532,8 +532,8 @@ class ArinyoFitter:
             Scale-selected coordinates, P3D, and empirical fractional errors.
         """
 
-        mask = (sim["k3d_Mpc"][:, 0] >= self.kmin_3d) & (
-            sim["k3d_Mpc"][:, 0] < self.kmax_3d
+        mask = (sim["k3d_iMpc"][:, 0] >= self.kmin_3d) & (
+            sim["k3d_iMpc"][:, 0] < self.kmax_3d
         )
         # For MP-Gadget the rows retain native radial-bin order.  Keep these
         # indices so the hybrid model uses exactly the same bin selection as
@@ -541,9 +541,9 @@ class ArinyoFitter:
         # ideal logarithmic centres.
         self._selected_data_k_indices = np.flatnonzero(mask)
 
-        k3d = sim["k3d_Mpc"][mask]
+        k3d = sim["k3d_iMpc"][mask]
         mu3d = sim["mu3d"][mask]
-        p3d = sim["p3d_Mpc"][mask]
+        p3d = sim["P3D_Mpc"][mask]
 
         std_p3d = (
             _get_err_p3d(
@@ -563,7 +563,7 @@ class ArinyoFitter:
         Parameters
         ----------
         sim : mapping
-            Archive snapshot containing ``k_Mpc`` and ``p1d_Mpc`` arrays.
+            Archive snapshot containing ``k_iMpc`` and ``P1D_Mpc`` arrays.
 
         Returns
         -------
@@ -571,10 +571,10 @@ class ArinyoFitter:
             Scale-selected coordinates, P1D, and empirical fractional errors.
         """
 
-        mask = (sim["k_Mpc"] >= self.kmin_1d) & (sim["k_Mpc"] < self.kmax_1d)
+        mask = (sim["k_iMpc"] >= self.kmin_1d) & (sim["k_iMpc"] < self.kmax_1d)
 
-        k1d = sim["k_Mpc"][mask]
-        p1d = sim["p1d_Mpc"][mask]
+        k1d = sim["k_iMpc"][mask]
+        p1d = sim["P1D_Mpc"][mask]
 
         std_p1d = (
             _get_err_p1d(

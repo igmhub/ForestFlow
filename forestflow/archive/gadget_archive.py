@@ -318,7 +318,7 @@ class GadgetArchive3D(GadgetArchive):
             raise ValueError("mpg_seed contains duplicate snapshot identities")
         combined = []
         average_fields = ("mF", "T0", "gamma", "sigT_Mpc", "kF_Mpc")
-        grid_fields = ("k_Mpc", "k3d_Mpc", "mu3d")
+        grid_fields = ("k_iMpc", "k3d_iMpc", "mu3d")
         reported_coordinate_mismatch = False
         for central_snapshot in central:
             snapshot_identity = identity(central_snapshot)
@@ -356,7 +356,7 @@ class GadgetArchive3D(GadgetArchive):
                 snapshot[field] = 0.5 * (central_snapshot[field] + seed_snapshot[field])
             if snapshot["mF"] == 0:
                 raise ValueError(f"Combined mean flux is zero for {snapshot_identity}")
-            for field in ("p1d_Mpc", "p3d_Mpc"):
+            for field in ("P1D_Mpc", "P3D_Mpc"):
                 snapshot[field] = (
                     central_snapshot["mF"] ** 2 * central_snapshot[field]
                     + seed_snapshot["mF"] ** 2 * seed_snapshot[field]

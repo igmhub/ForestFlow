@@ -237,7 +237,7 @@ plt.close(fig)
 # %%
 for r in heldout_results[:10]:
     record, model, linear, z = r["record"], r["model"], r["linear"], r["z"]
-    native_k = np.asarray(record["k_Mpc"]); native_p = np.asarray(record["p1d_Mpc"])
+    native_k = np.asarray(record["k_iMpc"]); native_p = np.asarray(record["P1D_Mpc"])
     mask = (native_k >= k.min()) & (native_k <= k.max()) & (native_p > 0)
     rms = lambda coeff: np.sqrt(np.mean((model.P1D_Mpc(linear, z, native_k[mask], coeff)/native_p[mask] - 1)**2))
     print(str(record["sim_label"]), f"z={z:.2f}", "P1D vs measured, RMS fit/GP/cINN:",

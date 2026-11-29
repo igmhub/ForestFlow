@@ -100,13 +100,13 @@ z_use = 2.6
 ind_accel = np.argmin(np.abs(data_accel2["z"] - z_use))
 ind_data = np.argmin(np.abs(data["zs"] - z_use))
 
-k1d_Mpc = data_accel2["k1d_Mpc"]
-ind = np.argwhere(k1d_Mpc < 4)[:,0]
-k1d_Mpc = k1d_Mpc[ind]
-plt.plot(k1d_Mpc, k1d_Mpc * data_accel2["p1d_Mpc"][ind_accel, ind], "k", label="accel2")
+k1d_iMpc = data_accel2["k1d_iMpc"]
+ind = np.argwhere(k1d_iMpc < 4)[:,0]
+k1d_iMpc = k1d_iMpc[ind]
+plt.plot(k1d_iMpc, k1d_iMpc * data_accel2["P1D_Mpc"][ind_accel, ind], "k", label="accel2")
 for ii in range(100):
-    plt.plot(k1d_Mpc, k1d_Mpc * data["forest_out"]["p1d"][ii, ind_data, ind], "C1", alpha=0.1)
-plt.plot(k1d_Mpc, k1d_Mpc * np.median(data["forest_out"]["p1d"][:, ind_data, ind], axis=0), "C2", label="ForestFlow, median")
+    plt.plot(k1d_iMpc, k1d_iMpc * data["forest_out"]["p1d"][ii, ind_data, ind], "C1", alpha=0.1)
+plt.plot(k1d_iMpc, k1d_iMpc * np.median(data["forest_out"]["p1d"][:, ind_data, ind], axis=0), "C2", label="ForestFlow, median")
 plt.xlabel(r"$k_\parallel$ [Mpc$^{-1}$]")
 plt.ylabel(r"$k_\parallel P_\mathrm{1D}$")
 plt.title(f"z={z_use}")

@@ -21,7 +21,7 @@ def compute_px_from_p3d_kmu_Mpc(
     hankl_nkt: int = 2**11,
     interp_rt_Mpc_min: float = 0.005,
     interp_rt_Mpc_max: float = 0.2,
-    p3d_k_Mpc_max: float = 200.0,
+    p3d_k_iMpc_max: float = 200.0,
 ) -> NDArray[Any]:
     """
     Compute Px for a math-only ``P3D(k, mu)`` callable.
@@ -47,7 +47,7 @@ def compute_px_from_p3d_kmu_Mpc(
         interpmin=interp_rt_Mpc_min,
         interpmax=interp_rt_Mpc_max,
         p3d_params={},
-        max_k_for_p3d=p3d_k_Mpc_max,
+        max_k_for_p3d=p3d_k_iMpc_max,
     )
 
 
@@ -84,7 +84,7 @@ def Px_Mpc(
         Function returning the 3D power spectrum in Mpc units.
         Must have an attribute `coordinates` that is either "kpar_kperp" or "k_mu", which determines how the function is called.
     p3d_params : dict or list of dicts, optional
-        Extra keyword parameters for `p3d_Mpc`.
+        Extra keyword parameters for `P3D_Mpc`.
         - Dict is broadcast to all z values (with a warning if multi-z).
         - List of dicts must have length Nz.
 
@@ -144,7 +144,7 @@ def Px_Mpc_detailed(
     """
     Compute the cross-power spectrum P_cross(k_parallel, r_perp) using a Hankel transform
     for pairs of lines-of-sight separated by transverse distance r_perp, given a 3D power
-    spectrum model p3d_Mpc.
+    spectrum model P3D_Mpc.
 
     This is the low-level implementation called by `Px_Mpc`. It allows explicit control
     over the k_perp grid, interpolation, and the transition to the 1D power spectrum at
@@ -172,7 +172,7 @@ def Px_Mpc_detailed(
         r_perp range (in Mpc) over which to smoothly interpolate between the 3D cross-power
         and the 1D power spectrum to avoid divergences. Default: 0.005–0.2 Mpc.
     p3d_params : dict or list of dicts, optional
-        Extra keyword parameters for p3d_Mpc.
+        Extra keyword parameters for P3D_Mpc.
         - Dict is broadcast to all z values (with a warning if multi-z).
         - List of dicts must have length Nz.
 
@@ -286,7 +286,7 @@ def Px_Mpc_detailed(
         within_range = k2d < max_k_for_p3d
         p3d_eval = np.zeros_like(k2d)
         if p3d_mode == "cart":
-            # assume p3d_Mpc is a function of (z, kpar, kperp)
+            # assume P3D_Mpc is a function of (z, kpar, kperp)
             arguments = (
                 linear,
                 z[iz],
@@ -296,7 +296,7 @@ def Px_Mpc_detailed(
             )
             p3d_eval[within_range] = p3d_fun_Mpc(*arguments, **kwargs)
         elif p3d_mode == "pol":
-            # assume p3d_Mpc is a function of (z, k, mu)
+            # assume P3D_Mpc is a function of (z, k, mu)
             arguments = (
                 linear,
                 z[iz],

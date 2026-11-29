@@ -357,7 +357,7 @@ def accel2_k_mu_grid(data_accel2: dict, nmu: int = 25) -> tuple[Any, ...]:
     Parameters
     ----------
     data_accel2 : mapping
-        ACCEL2 measurements with ``k3d_Mpc`` of shape ``(n_k, n_mu)``, e.g.
+        ACCEL2 measurements with ``k3d_iMpc`` of shape ``(n_k, n_mu)``, e.g.
         from ``cup1d.p1ds.synthetic.data_accel2.load_data``.
     nmu : int, default=25
         Number of uniformly spaced mu values in [0, 1].
@@ -367,9 +367,9 @@ def accel2_k_mu_grid(data_accel2: dict, nmu: int = 25) -> tuple[Any, ...]:
     knew3d, munew3d : ndarray
         Wavenumber and cosine-angle grids of shape ``(n_k, nmu)``.
     """
-    k_Mpc = np.asarray(data_accel2["k3d_Mpc"])[:, 0]
+    k_iMpc = np.asarray(data_accel2["k3d_iMpc"])[:, 0]
     mu = np.linspace(0, 1, nmu)
-    knew3d = np.repeat(k_Mpc[:, None], nmu, axis=1)
+    knew3d = np.repeat(k_iMpc[:, None], nmu, axis=1)
     munew3d = np.broadcast_to(mu, knew3d.shape).copy()
     return knew3d, munew3d
 
@@ -524,7 +524,7 @@ def set_map_igm_p3d(
     batch_size : int, default=100
         Samples evaluated together; bounds the peak memory use.
     accel2_data : mapping, optional
-        ACCEL2 measurements (``k1d_Mpc`` and ``k3d_Mpc``), required to store
+        ACCEL2 measurements (``k1d_iMpc`` and ``k3d_iMpc``), required to store
         powers for ``lab_sample="accel2"``; e.g. from
         ``cup1d.p1ds.synthetic.data_accel2.load_data``.
     out_folder : str, default="int_data_figs"
@@ -555,7 +555,7 @@ def set_map_igm_p3d(
         if accel2_data is None:
             raise ValueError("storing ACCEL2 powers needs accel2_data")
         knew3d, munew3d = accel2_k_mu_grid(accel2_data)
-        k_Mpc = np.asarray(accel2_data["k1d_Mpc"])
+        k_iMpc = np.asarray(accel2_data["k1d_iMpc"])
 
     emulator = load_emulator(emulator_label)
     print("Emulator loaded:", emulator_label)
@@ -586,7 +586,7 @@ def set_map_igm_p3d(
 
     n_store_power = min(n_store_power, nsam)
     if store_p1d:
-        out_ari["p1d"] = np.zeros((n_store_power, nz, k_Mpc.shape[0]), dtype=np.float32)
+        out_ari["p1d"] = np.zeros((n_store_power, nz, k_iMpc.shape[0]), dtype=np.float32)
     if store_p3d:
         out_ari["plin"] = np.zeros(
             (n_store_power, nz, knew3d.shape[0]), dtype=np.float32
@@ -628,7 +628,7 @@ def set_map_igm_p3d(
             ],
         )
         if store_p1d:
-            kk = np.broadcast_to(k_Mpc, (ns_, nz, k_Mpc.shape[0]))
+            kk = np.broadcast_to(k_iMpc, (ns_, nz, k_iMpc.shape[0]))
             out_ari["p1d"][i0 : i0 + ns_] = model_Arinyo.P1D_Mpc(
                 linear, zs, kk, par_ari
             )

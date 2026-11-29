@@ -134,7 +134,7 @@ def main():
         sim_cosmo = Cosmology(cosmo_params_dict=cosmo)
         # compute linear power parameters at each z (in Mpc units)
         linP_zs = [sim_cosmo.get_linP_Mpc_params(z, kp_Mpc)]
-        dkms_dMpc_zs = sim_cosmo.get_dkms_dMpc(np.array([z]))
+        dkms_diMpc_zs = sim_cosmo.get_dkms_dMpc(np.array([z]))
 
         emu_params["Delta2_p"][ii] = linP_zs[0]["Delta2_p"]
         emu_params["n_p"][ii] = linP_zs[0]["n_p"]
@@ -143,7 +143,7 @@ def main():
         emu_params["gamma"][ii] = gamma + err_gamma_use[ii]
 
         sigma_T_kms = thermal_broadening_kms(T0 + err_T0_use[ii])
-        sigT_Mpc = sigma_T_kms / dkms_dMpc_zs[0]
+        sigT_Mpc = sigma_T_kms / dkms_diMpc_zs[0]
         emu_params["sigT_Mpc"][ii] = sigT_Mpc
 
         kF_Mpc = 1 / ((lambdap + err_lambdap_use[ii]) / 1000)

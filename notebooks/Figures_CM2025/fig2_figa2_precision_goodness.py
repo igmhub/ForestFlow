@@ -83,13 +83,13 @@ kmax_1d_fit = 4
 kmax_3d = kmax_3d_fit + 1
 kmax_1d = kmax_1d_fit + 1
 
-k3d_Mpc = central[0]['k3d_Mpc']
+k3d_iMpc = central[0]['k3d_iMpc']
 mu3d = central[0]['mu3d']
 kmu_modes = get_P3D_k_mu_modes(kmax_3d)
-mask_3d = k3d_Mpc[:, 0] <= kmax_3d
+mask_3d = k3d_iMpc[:, 0] <= kmax_3d
 nk = np.sum(mask_3d)
-mask_1d = central[0]['k_Mpc'] < kmax_1d
-k1d_Mpc = central[0]['k_Mpc'][mask_1d]
+mask_1d = central[0]['k_iMpc'] < kmax_1d
+k1d_iMpc = central[0]['k_iMpc'][mask_1d]
 
 
 # %%
@@ -113,14 +113,14 @@ for isnap in range(len(central)):
         sim = list_sims[ii]
 
         _ = rebin_P3D_Mpc_mode_weighted(
-            k3d_Mpc[mask_3d],
+            k3d_iMpc[mask_3d],
             mu3d[mask_3d],
-            sim[isnap]["p3d_Mpc"][mask_3d],
+            sim[isnap]["P3D_Mpc"][mask_3d],
             kmu_modes,
             n_mu_bins=n_mubins,
         )
         knew, munew, p3d_measured[ii, isnap, ...], mu_bins = _
-        p1d_measured[ii, isnap, :] = sim[isnap]["p1d_Mpc"][mask_1d]
+        p1d_measured[ii, isnap, :] = sim[isnap]["P1D_Mpc"][mask_1d]
 
         pp = sim[isnap]["arinyo_fixp3d"]
         model_p3d, plin = p3d_allkmu(
@@ -133,12 +133,12 @@ for isnap in range(len(central)):
             compute_plin=True,
         )
         _ = rebin_P3D_Mpc_mode_weighted(
-            k3d_Mpc[:nk], mu3d[:nk], model_p3d[:nk], kmu_modes, n_mu_bins=n_mubins
+            k3d_iMpc[:nk], mu3d[:nk], model_p3d[:nk], kmu_modes, n_mu_bins=n_mubins
         )
         knew, munew, rebin_model_p3d, mu_bins = _
 
         p3d_model[ii, isnap, ...] = rebin_model_p3d
-        p1d_model[ii, isnap, :] = sim[isnap]["model"].P1D_Mpc(z, k1d_Mpc, parameters=pp)
+        p1d_model[ii, isnap, :] = sim[isnap]["model"].P1D_Mpc(z, k1d_iMpc, parameters=pp)
 
         pp2 = transform_arinyo_params(pp, sim[isnap]["f_p"])
 
@@ -203,7 +203,7 @@ for iz in range(len(central)):
     res = np.percentile(y, [50, 16, 84])
     print("p3d", res[0] * 100, 0.5 * (res[2] - res[1]) * 100, np.std(y) * 100)
 
-    x = k1d_Mpc
+    x = k1d_iMpc
     y = (p1d_model[0, iz, :] - p1d_model[1, iz, :]) / p1d_model[2, iz, :] / np.sqrt(2)
     ax[2].plot(x, y, "C4-", lw=3)
 
@@ -280,9 +280,9 @@ for key in conv.keys():
     y = (p3d_model[0, iz, :, ii] - p3d_model[1, iz, :, ii])/p3d_model[2, iz, :, ii]/np.sqrt(2)
     out["center_" + key + "_y"] = y
 
-x = k1d_Mpc
+x = k1d_iMpc
 y = (p1d_model[0, iz, :] - p1d_model[1, iz, :])/p1d_model[2, iz, :]/np.sqrt(2)
-out["bottom_x"] = k1d_Mpc
+out["bottom_x"] = k1d_iMpc
 out["bottom_y"] = y
 
 
@@ -322,7 +322,7 @@ for iz in range(len(central)):
         y = (p3d_measured[2, iz, :, ii] - p3d_model[2, iz, :, ii])/p3d_model[2, iz, :, ii]
         ax[0].plot(x[_], y[_], col+"-", lw=3, alpha=0.8)
 
-    x = k1d_Mpc
+    x = k1d_iMpc
     y = (p1d_measured[2, iz, :] - p1d_model[2, iz, :])/p1d_model[2, iz, :]
     ax[1].plot(x, y, "C4-", lw=3)
 

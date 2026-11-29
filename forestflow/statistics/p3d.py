@@ -45,7 +45,8 @@ _ANNOUNCED_BINNINGS = set()
 
 
 def announce_binning(kind):
-    """Print what a P3D binning scheme does, once per Python session.
+    """
+    Print what a P3D binning scheme does, once per Python session.
 
     Parameters
     ----------

@@ -34,7 +34,12 @@ autodoc_member_order = "bysource"
 if "numpydoc" in extensions:
     numpydoc_show_class_members = False
     numpydoc_validation_checks = {"GL01", "SS01", "SS02", "SS05"}
-    numpydoc_validation_exclude = {r"\.undocumented_method$", r".__weakref__$"}
+    numpydoc_validation_exclude = {
+        r"\.undocumented_method$",
+        r".__weakref__$",
+        # module constants documented with ``#:`` comments
+        r"\.[A-Z][A-Z0-9_]*$",
+    }
 
 # Keep API discovery usable on Read the Docs without installing heavyweight
 # scientific and project-specific dependencies.
@@ -49,6 +54,11 @@ autodoc_mock_imports = [
     "psutil",
     "scipy",
     "torch",
+]
+# Mock only what is not installed: a mocked LaCE breaks annotations such as
+# ``dict | Cosmology`` (forestflow.fitting) when LaCE is available.
+autodoc_mock_imports = [
+    name for name in autodoc_mock_imports if importlib.util.find_spec(name) is None
 ]
 
 html_theme = (
@@ -67,10 +77,9 @@ exclude_patterns = [
     "Thumbs.db",
     ".DS_Store",
     "old_code",
-    # Do not publish experimental emulators through cached autosummary pages.
-    # Supported emulator modules are enumerated explicitly in api.rst.
+    # Emulator modules are enumerated explicitly in api.rst; skip a stale
+    # package-level page.
     "generated/forestflow.emulator.rst",
-    "generated/forestflow.emulator.arinyo_gp*",
 ]
 intersphinx_mapping = {}
 if os.environ.get("FORESTFLOW_DOCS_INTERSPHINX") == "1":

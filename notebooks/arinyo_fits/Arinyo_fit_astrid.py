@@ -44,6 +44,7 @@ import h5py
 import matplotlib.pyplot as plt
 import numpy as np
 
+from lace.conventions import canonicalize_unit_keys
 from forestflow.fitting import ArinyoFitter, gaussian_p3d_relative_error
 
 # %% [markdown]
@@ -79,7 +80,8 @@ def load_astrid_snapshot(filename: Path) -> dict:
             )
 
     data["cosmo_params"].update({"w": -1.0, "mnu": 0.0, "nrun": 0.0, "omk": 0.0})
-    return data
+    # the HDF5 file names the wavenumber dataset k_Mpc; use the canonical k_iMpc
+    return canonicalize_unit_keys(data)
 
 
 data = load_astrid_snapshot(astrid_file)
@@ -142,13 +144,13 @@ print("Astrid box side [Mpc]:", data["Box_size_Mpch"] / (data["cosmo_params"]["H
 # %%
 fig, ax = plt.subplots(figsize=(7, 4))
 for index in range(data["p3d_lya_Mpc"].shape[1]):
-    k_Mpc = data["k_Mpc"][:, index]
-    mask = k_Mpc > 0.01
+    k_iMpc = data["k_iMpc"][:, index]
+    mask = k_iMpc > 0.01
     label = rf"$\mu$={np.nanmean(data['mu'][:, index]):.2f}"
     ax.errorbar(
-        k_Mpc[mask],
-        k_Mpc[mask] ** 2 * data["p3d_lya_Mpc"][mask, index],
-        yerr=k_Mpc[mask] ** 2 * gaussian_std[mask, index],
+        k_iMpc[mask],
+        k_iMpc[mask] ** 2 * data["p3d_lya_Mpc"][mask, index],
+        yerr=k_iMpc[mask] ** 2 * gaussian_std[mask, index],
         label=label,
     )
 ax.set(xscale="log", yscale="log", xlabel=r"$k$ [Mpc$^{-1}$]", ylabel=r"$k^2 P_{3D}$", ylim=(3e-1, 1e1))
@@ -159,15 +161,15 @@ kmin_3d_Mpc, kmax_3d_Mpc = 0.01, 5.0
 # kmin_3d_Mpc, kmax_3d_Mpc = 0.01, 3.0
 kmin_1d_Mpc, kmax_1d_Mpc = 0.1, 3.0
 
-k3d_Mpc = np.asarray(data["k_Mpc"])
+k3d_iMpc = np.asarray(data["k_iMpc"])
 mu3d = np.asarray(data["mu"])
-p3d_Mpc = np.asarray(data["p3d_lya_Mpc"])
-mask_3d = (k3d_Mpc[:, 0] > kmin_3d_Mpc) & (k3d_Mpc[:, 0] <= kmax_3d_Mpc)
+P3D_Mpc = np.asarray(data["p3d_lya_Mpc"])
+mask_3d = (k3d_iMpc[:, 0] > kmin_3d_Mpc) & (k3d_iMpc[:, 0] <= kmax_3d_Mpc)
 
 k1d_all_Mpc = np.asarray(data["klos_Mpc"])
 mask_1d = (k1d_all_Mpc > kmin_1d_Mpc) & (k1d_all_Mpc <= kmax_1d_Mpc)
-k1d_Mpc = k1d_all_Mpc[mask_1d]
-p1d_Mpc = np.real(np.asarray(data["p1d_lya_Mpc"])[mask_1d])
+k1d_iMpc = k1d_all_Mpc[mask_1d]
+P1D_Mpc = np.real(np.asarray(data["p1d_lya_Mpc"])[mask_1d])
 
 # %% [markdown]
 # ## Prepare and run the supported fit
@@ -196,13 +198,13 @@ fitter = ArinyoFitter(bounds=bounds)
 fitter.prepare_simulation_external(
     z=data["z"],
     cosmo_params=data["cosmo_params"],
-    k3d_Mpc=k3d_Mpc[mask_3d],
+    k3d_iMpc=k3d_iMpc[mask_3d],
     mu3d=mu3d[mask_3d],
-    p3d_Mpc=p3d_Mpc[mask_3d],
+    P3D_Mpc=P3D_Mpc[mask_3d],
     std_p3d=fractional_p3d[mask_3d],
-    k1d_Mpc=k1d_Mpc,
-    p1d_Mpc=p1d_Mpc,
-    std_p1d=np.full_like(p1d_Mpc, 0.02),
+    k1d_iMpc=k1d_iMpc,
+    P1D_Mpc=P1D_Mpc,
+    std_p1d=np.full_like(P1D_Mpc, 0.02),
     ini_params=initial_parameters,
 )
 result = fitter.fit(bounds=bounds, maxiter=500)
@@ -228,10 +230,10 @@ p1d_data = fitter.data.p1d
 fig, axes = plt.subplots(2, figsize=(8, 7), sharex=False)
 for index in range(0, p3d_data.shape[1], 1):
     color = f"C{index // 2}"
-    k_Mpc = fitter.data.k3d[:, index]
-    factor = k_Mpc**3 / (2 * np.pi**2)
-    axes[0].plot(k_Mpc, factor * p3d_data[:, index], color=color)
-    axes[0].plot(k_Mpc, factor * p3d_fit[:, index], "--", color=color)
+    k_iMpc = fitter.data.k3d[:, index]
+    factor = k_iMpc**3 / (2 * np.pi**2)
+    axes[0].plot(k_iMpc, factor * p3d_data[:, index], color=color)
+    axes[0].plot(k_iMpc, factor * p3d_fit[:, index], "--", color=color)
 axes[0].set(xscale="log", yscale="log", ylabel=r"$k^3 P_{3D}/(2\pi^2)$")
 
 axes[1].plot(fitter.data.k1d, fitter.data.k1d * p1d_data / np.pi, label="Astrid")
@@ -255,10 +257,10 @@ fig.tight_layout()
 fig, ax = plt.subplots(figsize=(9, 6))
 colors = plt.get_cmap("turbo")(np.linspace(0.05, 0.95, p3d_data.shape[1]))
 for index in range(0, p3d_data.shape[1],2):
-    k_Mpc = fitter.data.k3d[:, index]
+    k_iMpc = fitter.data.k3d[:, index]
     valid = (
-        np.isfinite(k_Mpc)
-        & (k_Mpc > 0)
+        np.isfinite(k_iMpc)
+        & (k_iMpc > 0)
         & np.isfinite(p3d_data[:, index])
         & np.isfinite(p3d_fit[:, index])
     )
@@ -267,18 +269,18 @@ for index in range(0, p3d_data.shape[1],2):
     plin_Mpc = fitter.data.power_model.linear.get_linP_Mpc(
         fitter.data.linear,
         fitter.data.z,
-        k_Mpc[valid],
+        k_iMpc[valid],
     )
     mu_label = np.mean(fitter.data.mu3d[valid, index])
     ax.plot(
-        k_Mpc[valid],
+        k_iMpc[valid],
         p3d_data[valid, index] / plin_Mpc,
         ".:",
         color=colors[index],
         label=rf"$\mu\simeq {mu_label:.2f}$",
     )
     ax.plot(
-        k_Mpc[valid],
+        k_iMpc[valid],
         p3d_fit[valid, index] / plin_Mpc,
         "--",
         color=colors[index],

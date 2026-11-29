@@ -106,19 +106,19 @@ kmax_1d_plot = kmax_1d_fit + 1
 
 sim = Archive3D.training_data[0]
 
-k3d_Mpc = sim['k3d_Mpc']
+k3d_iMpc = sim['k3d_iMpc']
 mu3d = sim['mu3d']
-p3d_Mpc = sim['p3d_Mpc']
+P3D_Mpc = sim['P3D_Mpc']
 kmu_modes = get_P3D_k_mu_modes(kmax_3d_plot)
 
-mask_3d = k3d_Mpc[:, 0] <= kmax_3d_plot
+mask_3d = k3d_iMpc[:, 0] <= kmax_3d_plot
 
-mask_1d = (sim['k_Mpc'] <= kmax_1d_plot) & (sim['k_Mpc'] > 0)
-k1d_Mpc = sim['k_Mpc'][mask_1d]
-p1d_Mpc = sim['p1d_Mpc'][mask_1d]
+mask_1d = (sim['k_iMpc'] <= kmax_1d_plot) & (sim['k_iMpc'] > 0)
+k1d_iMpc = sim['k_iMpc'][mask_1d]
+P1D_Mpc = sim['P1D_Mpc'][mask_1d]
 
 sim = Archive3D.training_data[0]
-_ = rebin_P3D_Mpc_mode_weighted(k3d_Mpc[mask_3d], mu3d[mask_3d], sim['p3d_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(k3d_iMpc[mask_3d], mu3d[mask_3d], sim['P3D_Mpc'][mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, p3d_measured, mu_bins = _
 
 # %%
@@ -153,10 +153,10 @@ for isim in range(Nsim):
 
         info_power = {
             # "sim_label": sim_label,
-            "k3d_Mpc": k3d_Mpc[mask_3d, :],
+            "k3d_iMpc": k3d_iMpc[mask_3d, :],
             "mu": mu3d[mask_3d, :],
             "kmu_modes": kmu_modes,
-            "k1d_Mpc": k1d_Mpc,
+            "k1d_iMpc": k1d_iMpc,
             "return_p3d": True,
             "return_p1d": True,
             "z": z,
@@ -173,14 +173,14 @@ for isim in range(Nsim):
         )
 
         # # p1d and p3d from sim
-        _ = rebin_P3D_Mpc_mode_weighted(out["k_Mpc"], out["mu"], dict_sim[0]["p3d_Mpc"][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+        _ = rebin_P3D_Mpc_mode_weighted(out["k_iMpc"], out["mu"], dict_sim[0]["P3D_Mpc"][mask_3d], kmu_modes, n_mu_bins=n_mubins)
         knew, munew, arr_p3d_sim[isim, iz], mu_bins = _
 
-        _ = rebin_P3D_Mpc_mode_weighted(out["k_Mpc"], out["mu"], out["p3d"], kmu_modes, n_mu_bins=n_mubins)
+        _ = rebin_P3D_Mpc_mode_weighted(out["k_iMpc"], out["mu"], out["p3d"], kmu_modes, n_mu_bins=n_mubins)
         knew, munew, arr_p3d_emu[isim, iz], mu_bins = _
 
         arr_p1d_emu[isim, iz] = out["p1d"]
-        arr_p1d_sim[isim, iz] = dict_sim[0]["p1d_Mpc"][mask_1d]
+        arr_p1d_sim[isim, iz] = dict_sim[0]["P1D_Mpc"][mask_1d]
 
         params_emu[isim, iz, 0] = out['coeffs_Arinyo']["bias"]
         params_emu[isim, iz, 2] = out['coeffs_Arinyo']["beta"]
@@ -216,7 +216,7 @@ print(np.mean(y), np.std(y))
 0.012157139933189776 0.028941480521219257
 
 # %%
-_ = np.isfinite(k1d_Mpc) & (k1d_Mpc < 4)
+_ = np.isfinite(k1d_iMpc) & (k1d_iMpc < 4)
 y = arr_p1d_emu[0, :, _]/arr_p1d_sim[0, :, _]-1
 print(np.mean(y), np.std(y))
 
@@ -242,7 +242,7 @@ print(np.mean(y), np.std(y))
 0.01118326057585371 0.029269027387910655
 
 # %%
-_ = np.isfinite(k1d_Mpc) & (k1d_Mpc < 4)
+_ = np.isfinite(k1d_iMpc) & (k1d_iMpc < 4)
 y = arr_p1d_emu[:, :, _]/arr_p1d_sim[:, :, _]-1
 print(np.mean(y), np.std(y))
 
@@ -278,7 +278,7 @@ y = np.percentile(arr_p3d_emu[:, :, _]/arr_p3d_sim[:, :, _], [50, 16, 84]) - 1
 print(y[0]*100, 0.5*(y[2]-y[1])*100)
 
 # %%
-_ = np.isfinite(k1d_Mpc) & (k1d_Mpc < 4)
+_ = np.isfinite(k1d_iMpc) & (k1d_iMpc < 4)
 y = np.percentile(arr_p1d_emu[:, :, _]/arr_p1d_sim[:, :, _], [50, 16, 84]) - 1
 print(y[0]*100, 0.5*(y[2]-y[1])*100)
 
@@ -323,9 +323,9 @@ print(np.median(residual1d), np.std(residual1d))
 
 # %%
 # savename=folder+"l1O/l1O_P1D.png"
-# plot_p1d_L1O(z_use, k1d_Mpc, residual[:, mask_z, :], kmax_1d_fit=kmax_fit, savename=savename)
+# plot_p1d_L1O(z_use, k1d_iMpc, residual[:, mask_z, :], kmax_1d_fit=kmax_fit, savename=savename)
 # savename=folder+"l1O/l1O_P1D.pdf"
 savename = None
-plot_p1d_L1O(z_use, k1d_Mpc, residual1d[:, mask_z, :], kmax_1d_fit=kmax_1d_fit, savename=savename)
+plot_p1d_L1O(z_use, k1d_iMpc, residual1d[:, mask_z, :], kmax_1d_fit=kmax_1d_fit, savename=savename)
 
 # %%

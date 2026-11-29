@@ -15,7 +15,7 @@ from forestflow.plots.style import house_style
 @house_style
 def plot_p1d_L1O(
     z_use: Any,
-    k_p1d_Mpc: ArrayLike,
+    k1d_iMpc: ArrayLike,
     fractional_errors: ArrayLike,
     savename: Any | None=None,
     fontsize: int=20,
@@ -28,7 +28,7 @@ def plot_p1d_L1O(
     ----------
     z_use : array_like
         Redshifts defining the subplot order.
-    k_p1d_Mpc : array_like
+    k1d_iMpc : array_like
         P1D wavenumbers in ``Mpc^-1``.
     fractional_errors : array_like of shape (n_folds, n_z, n_k)
         Fractional emulator residuals.
@@ -69,9 +69,9 @@ def plot_p1d_L1O(
         frac_err_err = sigma68(fractional_errors[:, ii, :])
 
         # Add a line plot with shaded error region to the current subplot
-        axs[ii].plot(k_p1d_Mpc, frac_err, color=color)
+        axs[ii].plot(k1d_iMpc, frac_err, color=color)
         axs[ii].fill_between(
-            k_p1d_Mpc,
+            k1d_iMpc,
             frac_err - frac_err_err,
             frac_err + frac_err_err,
             color=color,

@@ -96,21 +96,21 @@ def project_arinyo(snapshot, arinyo_parameters):
     cosmology = Cosmology(cosmo_params_dict=snapshot["cosmo_params"])
     model = ArinyoModel(cosmology)
     linear = model.linear.get_linear_theory(snapshot["z"])
-    k1d_Mpc = np.asarray(snapshot["k_Mpc"])
+    k1d_iMpc = np.asarray(snapshot["k_iMpc"])
     parameters = {
         name: arinyo_parameters[name]
         for name in model.default_params
         if name in arinyo_parameters
     }
     return {
-        "p1d_Mpc": np.asarray(
-            model.P1D_Mpc(linear, snapshot["z"], k1d_Mpc, parameters)
+        "P1D_Mpc": np.asarray(
+            model.P1D_Mpc(linear, snapshot["z"], k1d_iMpc, parameters)
         ).squeeze(),
-        "p3d_Mpc": np.asarray(
+        "P3D_Mpc": np.asarray(
             model.P3D_Mpc_k_mu(
                 linear,
                 snapshot["z"],
-                snapshot["k3d_Mpc"],
+                snapshot["k3d_iMpc"],
                 snapshot["mu3d"],
                 parameters,
             )
@@ -165,48 +165,48 @@ for name in emulator.output_labels:
 # the P1D shape easier to inspect over the full wavenumber range.
 
 # %%
-k1d_Mpc = np.asarray(central["k_Mpc"])
-positive_k1d = k1d_Mpc > 0
-central_p1d = np.asarray(central["p1d_Mpc"])
-running_p1d = np.asarray(running["p1d_Mpc"])
+k1d_iMpc = np.asarray(central["k_iMpc"])
+positive_k1d = k1d_iMpc > 0
+central_p1d = np.asarray(central["P1D_Mpc"])
+running_p1d = np.asarray(running["P1D_Mpc"])
 
 fig, axis = plt.subplots(figsize=(7, 4.5))
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * central_p1d[positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * central_p1d[positive_k1d] / np.pi,
     color="C0",
     label="central simulation",
 )
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * central_prediction["p1d_Mpc"][positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * central_prediction["P1D_Mpc"][positive_k1d] / np.pi,
     "--",
     color="C0",
     label="central ForestFlow + Arinyo",
 )
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * central_best_fit["p1d_Mpc"][positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * central_best_fit["P1D_Mpc"][positive_k1d] / np.pi,
     ":",
     color="C0",
     label="central fitted Arinyo",
 )
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * running_p1d[positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * running_p1d[positive_k1d] / np.pi,
     color="C1",
     label="running simulation",
 )
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * running_prediction["p1d_Mpc"][positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * running_prediction["P1D_Mpc"][positive_k1d] / np.pi,
     "--",
     color="C1",
     label="running ForestFlow + Arinyo",
 )
 axis.plot(
-    k1d_Mpc[positive_k1d],
-    k1d_Mpc[positive_k1d] * running_best_fit["p1d_Mpc"][positive_k1d] / np.pi,
+    k1d_iMpc[positive_k1d],
+    k1d_iMpc[positive_k1d] * running_best_fit["P1D_Mpc"][positive_k1d] / np.pi,
     ":",
     color="C1",
     label="running fitted Arinyo",
@@ -225,23 +225,23 @@ fig.tight_layout()
 # versus prediction.
 
 # %%
-k3d_Mpc = np.asarray(central["k3d_Mpc"])
+k3d_iMpc = np.asarray(central["k3d_iMpc"])
 mu3d = np.asarray(central["mu3d"])
-central_p3d = np.asarray(central["p3d_Mpc"])
-running_p3d = np.asarray(running["p3d_Mpc"])
+central_p3d = np.asarray(central["P3D_Mpc"])
+running_p3d = np.asarray(running["P3D_Mpc"])
 mu_indices = np.linspace(0, mu3d.shape[1] - 1, 4, dtype=int)
 
 fig, axes = plt.subplots(2, 2, figsize=(10, 7), sharex=True, sharey=True)
 for axis, index in zip(axes.flat, mu_indices, strict=True):
-    positive_k3d = k3d_Mpc[:, index] > 0
-    k_values = k3d_Mpc[positive_k3d, index]
+    positive_k3d = k3d_iMpc[:, index] > 0
+    k_values = k3d_iMpc[positive_k3d, index]
     factor = k_values**3 / (2 * np.pi**2)
     axis.plot(k_values, factor * central_p3d[positive_k3d, index], color="C0", label="central simulation")
-    axis.plot(k_values, factor * central_prediction["p3d_Mpc"][positive_k3d, index], "--", color="C0", label="central ForestFlow + Arinyo")
-    axis.plot(k_values, factor * central_best_fit["p3d_Mpc"][positive_k3d, index], ":", color="C0", label="central fitted Arinyo")
+    axis.plot(k_values, factor * central_prediction["P3D_Mpc"][positive_k3d, index], "--", color="C0", label="central ForestFlow + Arinyo")
+    axis.plot(k_values, factor * central_best_fit["P3D_Mpc"][positive_k3d, index], ":", color="C0", label="central fitted Arinyo")
     axis.plot(k_values, factor * running_p3d[positive_k3d, index], color="C1", label="running simulation")
-    axis.plot(k_values, factor * running_prediction["p3d_Mpc"][positive_k3d, index], "--", color="C1", label="running ForestFlow + Arinyo")
-    axis.plot(k_values, factor * running_best_fit["p3d_Mpc"][positive_k3d, index], ":", color="C1", label="running fitted Arinyo")
+    axis.plot(k_values, factor * running_prediction["P3D_Mpc"][positive_k3d, index], "--", color="C1", label="running ForestFlow + Arinyo")
+    axis.plot(k_values, factor * running_best_fit["P3D_Mpc"][positive_k3d, index], ":", color="C1", label="running fitted Arinyo")
     axis.set_title(rf"$\mu \simeq {np.nanmedian(mu3d[:, index]):.2f}$")
 
 axes[0, 0].set_ylabel(r"$k^3P_{3D}/(2\pi^2)$")
@@ -260,13 +260,13 @@ fig.tight_layout()
 
 # %%
 simulation_p1d_ratio = running_p1d / central_p1d
-emulator_p1d_ratio = running_prediction["p1d_Mpc"] / central_prediction["p1d_Mpc"]
-best_fit_p1d_ratio = running_best_fit["p1d_Mpc"] / central_best_fit["p1d_Mpc"]
+emulator_p1d_ratio = running_prediction["P1D_Mpc"] / central_prediction["P1D_Mpc"]
+best_fit_p1d_ratio = running_best_fit["P1D_Mpc"] / central_best_fit["P1D_Mpc"]
 
 fig, axis = plt.subplots(figsize=(7, 4.5))
-axis.plot(k1d_Mpc[positive_k1d], simulation_p1d_ratio[positive_k1d], label="simulation")
-axis.plot(k1d_Mpc[positive_k1d], emulator_p1d_ratio[positive_k1d], "--", label="ForestFlow + Arinyo")
-axis.plot(k1d_Mpc[positive_k1d], best_fit_p1d_ratio[positive_k1d], ":", label="fitted Arinyo")
+axis.plot(k1d_iMpc[positive_k1d], simulation_p1d_ratio[positive_k1d], label="simulation")
+axis.plot(k1d_iMpc[positive_k1d], emulator_p1d_ratio[positive_k1d], "--", label="ForestFlow + Arinyo")
+axis.plot(k1d_iMpc[positive_k1d], best_fit_p1d_ratio[positive_k1d], ":", label="fitted Arinyo")
 axis.axhline(1.0, color="black", linewidth=1)
 axis.set(
     xscale="log",
@@ -286,15 +286,15 @@ fig.tight_layout()
 
 # %%
 simulation_p3d_ratio = running_p3d / central_p3d
-emulator_p3d_ratio = running_prediction["p3d_Mpc"] / central_prediction["p3d_Mpc"]
-best_fit_p3d_ratio = running_best_fit["p3d_Mpc"] / central_best_fit["p3d_Mpc"]
+emulator_p3d_ratio = running_prediction["P3D_Mpc"] / central_prediction["P3D_Mpc"]
+best_fit_p3d_ratio = running_best_fit["P3D_Mpc"] / central_best_fit["P3D_Mpc"]
 
 fig, axes = plt.subplots(2, 2, figsize=(10, 7), sharex=True, sharey=True)
 for axis, index in zip(axes.flat, mu_indices, strict=True):
-    positive_k3d = k3d_Mpc[:, index] > 0
-    axis.plot(k3d_Mpc[positive_k3d, index], simulation_p3d_ratio[positive_k3d, index], label="simulation")
-    axis.plot(k3d_Mpc[positive_k3d, index], emulator_p3d_ratio[positive_k3d, index], "--", label="ForestFlow + Arinyo")
-    axis.plot(k3d_Mpc[positive_k3d, index], best_fit_p3d_ratio[positive_k3d, index], ":", label="fitted Arinyo")
+    positive_k3d = k3d_iMpc[:, index] > 0
+    axis.plot(k3d_iMpc[positive_k3d, index], simulation_p3d_ratio[positive_k3d, index], label="simulation")
+    axis.plot(k3d_iMpc[positive_k3d, index], emulator_p3d_ratio[positive_k3d, index], "--", label="ForestFlow + Arinyo")
+    axis.plot(k3d_iMpc[positive_k3d, index], best_fit_p3d_ratio[positive_k3d, index], ":", label="fitted Arinyo")
     axis.axhline(1.0, color="black", linewidth=1)
     axis.set_xscale("log")
     axis.set_title(rf"$\mu \simeq {np.nanmedian(mu3d[:, index]):.2f}$")

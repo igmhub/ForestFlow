@@ -281,7 +281,7 @@ def combine_gaussian_corr(fit1: Any, fit2: Any, rho: float) -> tuple[Any, Any]:
 
 def gaussian_ellipse(mean: Any, cov: Any, chi2: float | None = 2.30) -> Any:
     """
-    Points on the ``chi2`` contour of a 2D Gaussian.
+    Return points on the ``chi2`` contour of a 2D Gaussian.
 
     Parameters
     ----------

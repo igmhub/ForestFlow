@@ -17,7 +17,7 @@ from forestflow.plots.style import house_style
 @house_style
 def plot_p3d_snap(
     folder_out: Any,
-    k_Mpc: Any,
+    k_iMpc: Any,
     mu: Any,
     p3d_sim: ArrayLike,
     p3d_emu: ArrayLike,
@@ -35,7 +35,7 @@ def plot_p3d_snap(
     folder_out : path-like
         Output directory prefix; ``p3d_snap.png`` and ``p3d_snap.pdf`` are
         written there.
-    k_Mpc, mu : array_like of shape (n_k, n_mu)
+    k_iMpc, mu : array_like of shape (n_k, n_mu)
         Rebinned wavenumbers in ``Mpc^-1`` and line-of-sight cosines. ``mu``
         is retained for API compatibility and is not used directly.
     p3d_sim, p3d_emu, p3d_std_emu : array_like of shape (n_k, n_mu)
@@ -69,30 +69,30 @@ def plot_p3d_snap(
         mu_mask = np.isfinite(p3d_sim[:, mi])
 
         # mu_mask = (
-        #     (mu >= mu_lims[mi][0]) & (mu <= mu_lims[mi][1]) & (k_Mpc <= kmax_3d)
+        #     (mu >= mu_lims[mi][0]) & (mu <= mu_lims[mi][1]) & (k_iMpc <= kmax_3d)
         # )
         # mu_lab = np.round(np.nanmedian(mu[mu_mask]), decimals=2)
         # n_modes_masked = n_modes[mu_mask]
 
         # ind = np.argwhere(n_modes_masked >= nmodes_min)[:, 0]
         # axs[0].axvline(
-        #     x=(k_Mpc[mu_mask])[ind].min(), ls="-", color=color, alpha=0.75, lw=2
+        #     x=(k_iMpc[mu_mask])[ind].min(), ls="-", color=color, alpha=0.75, lw=2
         # )
         # axs[1].axvline(
-        #     x=(k_Mpc[mu_mask])[ind].min(), ls="-", color=color, alpha=0.75, lw=2
+        #     x=(k_iMpc[mu_mask])[ind].min(), ls="-", color=color, alpha=0.75, lw=2
         # )
 
         # labs.append(f"$\mu\simeq{mu_lab}$")
 
         axs[0].plot(
-            k_Mpc[mu_mask, mi],
+            k_iMpc[mu_mask, mi],
             p3d_sim[mu_mask, mi],
             ":o",
             color=color,
             lw=3,
         )
         axs[0].plot(
-            k_Mpc[mu_mask, mi],
+            k_iMpc[mu_mask, mi],
             p3d_emu[mu_mask, mi],
             ls="-",
             color=color,
@@ -100,7 +100,7 @@ def plot_p3d_snap(
             alpha=0.75,
         )
         axs[0].fill_between(
-            k_Mpc[mu_mask, mi],
+            k_iMpc[mu_mask, mi],
             p3d_emu[mu_mask, mi] - p3d_std_emu[mu_mask, mi],
             p3d_emu[mu_mask, mi] + p3d_std_emu[mu_mask, mi],
             alpha=0.2,
@@ -108,7 +108,7 @@ def plot_p3d_snap(
         )
 
         axs[1].plot(
-            k_Mpc[mu_mask, mi],
+            k_iMpc[mu_mask, mi],
             p3d_emu[mu_mask, mi] / p3d_sim[mu_mask, mi] - 1,
             ls="-",
             color=color,
@@ -117,7 +117,7 @@ def plot_p3d_snap(
         )
 
         axs[1].fill_between(
-            k_Mpc[mu_mask, mi],
+            k_iMpc[mu_mask, mi],
             (p3d_emu[mu_mask, mi] - p3d_std_emu[mu_mask, mi])
             / p3d_sim[mu_mask, mi]
             - 1,
@@ -170,7 +170,7 @@ def plot_p3d_snap(
 @house_style
 def plot_p1d_snap(
     folder_out: Any,
-    k_p1d_Mpc: ArrayLike,
+    k1d_iMpc: ArrayLike,
     p1d_sim: ArrayLike,
     p1d_emu: ArrayLike,
     p1d_std_emu: ArrayLike,
@@ -187,7 +187,7 @@ def plot_p1d_snap(
     folder_out : path-like
         Output directory prefix; ``p1d_snap.png`` and ``p1d_snap.pdf`` are
         written there.
-    k_p1d_Mpc : array_like of shape (n_k,)
+    k1d_iMpc : array_like of shape (n_k,)
         P1D wavenumbers in ``Mpc^-1``.
     p1d_sim, p1d_emu, p1d_std_emu : array_like of shape (n_k,)
         Simulation, emulator mean, and emulator one-sigma uncertainty.
@@ -209,10 +209,10 @@ def plot_p1d_snap(
     # for ii in range(2):
     #     axs[ii].axvline(x=kmin, ls="-", color="C0", alpha=0.75, lw=2)
 
-    mask = k_p1d_Mpc <= kmax_1d
+    mask = k1d_iMpc <= kmax_1d
 
     axs[0].plot(
-        k_p1d_Mpc[mask],
+        k1d_iMpc[mask],
         p1d_sim[mask],
         ":o",
         color="C0",
@@ -220,7 +220,7 @@ def plot_p1d_snap(
         lw=3,
     )
     axs[0].plot(
-        k_p1d_Mpc[mask],
+        k1d_iMpc[mask],
         p1d_emu[mask],
         ls="-",
         color="C1",
@@ -229,7 +229,7 @@ def plot_p1d_snap(
         alpha=0.75,
     )
     axs[0].fill_between(
-        k_p1d_Mpc[mask],
+        k1d_iMpc[mask],
         p1d_emu[mask] - p1d_std_emu[mask],
         p1d_emu[mask] + p1d_std_emu[mask],
         alpha=0.2,
@@ -240,14 +240,14 @@ def plot_p1d_snap(
     axs[1].axhline(-0.01, ls="--", color="k", alpha=1, lw=1)
     axs[1].axhline(0.01, ls="--", color="k", alpha=1, lw=1)
     axs[1].plot(
-        k_p1d_Mpc[mask],
+        k1d_iMpc[mask],
         p1d_emu[mask] / p1d_sim[mask] - 1,
         "-",
         color="C0",
         lw=3,
     )
     axs[1].fill_between(
-        k_p1d_Mpc[mask],
+        k1d_iMpc[mask],
         (p1d_emu[mask] - p1d_std_emu[mask]) / p1d_sim[mask] - 1,
         (p1d_emu[mask] + p1d_std_emu[mask]) / p1d_sim[mask] - 1,
         alpha=0.2,
@@ -276,7 +276,7 @@ def plot_p1d_snap(
 @house_style
 def plot_p3d_test_sims(
     sim_labels: Any,
-    k_Mpc: ArrayLike,
+    k_iMpc: ArrayLike,
     mu: ArrayLike,
     residual: ArrayLike,
     mu_bins: ArrayLike,
@@ -291,7 +291,7 @@ def plot_p3d_test_sims(
     ----------
     sim_labels : sequence of str
         MP-Gadget test labels supported by the internal display mapping.
-    k_Mpc, mu : array_like of shape (n_k, n_mu)
+    k_iMpc, mu : array_like of shape (n_k, n_mu)
         Rebinned wavenumbers in ``Mpc^-1`` and angle cosines. ``mu`` is
         accepted for API compatibility and is not directly used.
     residual : array_like of shape (n_sim, n_realizations, n_k, n_mu)
@@ -357,7 +357,7 @@ def plot_p3d_test_sims(
 
             color = "C" + str(mi)
 
-            mu_mask = np.isfinite(k_Mpc[:, mi])
+            mu_mask = np.isfinite(k_iMpc[:, mi])
 
             # Calculate fractional error statistics
             frac_err = np.mean(residual[ii, :, mu_mask, mi], axis=1)
@@ -365,14 +365,14 @@ def plot_p3d_test_sims(
 
             # Add a line plot with shaded error region to the current subplot
             axs[ii].plot(
-                k_Mpc[mu_mask, mi],
+                k_iMpc[mu_mask, mi],
                 frac_err,
                 label=lab,
                 color=color,
                 lw=2.5,
             )
             axs[ii].fill_between(
-                k_Mpc[mu_mask, mi],
+                k_iMpc[mu_mask, mi],
                 frac_err - frac_err_err,
                 frac_err + frac_err_err,
                 color=color,
@@ -414,7 +414,7 @@ def plot_p3d_test_sims(
 @house_style
 def plot_p1d_test_sims(
     sim_labels: Any,
-    k_p1d_Mpc: ArrayLike,
+    k1d_iMpc: ArrayLike,
     fractional_errors: ArrayLike,
     savename: Any | None=None,
     fontsize: int=20,
@@ -427,7 +427,7 @@ def plot_p1d_test_sims(
     ----------
     sim_labels : sequence of str
         MP-Gadget test labels supported by the internal display mapping.
-    k_p1d_Mpc : array_like of shape (n_k,)
+    k1d_iMpc : array_like of shape (n_k,)
         P1D wavenumbers in ``Mpc^-1``.
     fractional_errors : array_like of shape (n_sim, n_realizations, n_k)
         Fractional emulator residuals.
@@ -479,14 +479,14 @@ def plot_p1d_test_sims(
         frac_err_err = np.std(fractional_errors[c], axis=0)
 
         ax[c].plot(
-            k_p1d_Mpc,
+            k1d_iMpc,
             frac_err,
             ls="-",
             lw=2,
             color=colors[0],
         )
         ax[c].fill_between(
-            k_p1d_Mpc,
+            k1d_iMpc,
             frac_err - frac_err_err,
             frac_err + frac_err_err,
             color=colors[0],

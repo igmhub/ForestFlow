@@ -1905,7 +1905,7 @@ def plot_p3d_validation(
     plin = data_pip["forest_out"]["plin"]
     zz = data_pip["zs"]
 
-    p3d_accel2 = data_sim["p3d_Mpc"]
+    p3d_accel2 = data_sim["P3D_Mpc"]
     diff_mu = data_sim["mu3d"][0, 1] - data_sim["mu3d"][0, 0]
 
     # each redshift: big panel with its residual panel attached below

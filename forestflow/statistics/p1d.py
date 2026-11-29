@@ -125,14 +125,14 @@ class P1DIntegrator:
         """
         self._geometry_cache.clear()
 
-    def integrate(self, p3d_Mpc):
+    def integrate(self, P3D_Mpc):
         """
         Integrate P3D values whose final axis is this integrator's k_perp grid.
         """
-        p3d_Mpc = np.asarray(p3d_Mpc)
-        if p3d_Mpc.shape[-1] != self.n_k_perp:
+        P3D_Mpc = np.asarray(P3D_Mpc)
+        if P3D_Mpc.shape[-1] != self.n_k_perp:
             raise ValueError("last P3D axis must match integrator.n_k_perp")
-        integrand = p3d_Mpc * self.k_perp_iMpc**2 / (2 * np.pi)
+        integrand = P3D_Mpc * self.k_perp_iMpc**2 / (2 * np.pi)
         return np.sum(integrand * self.weights, axis=-1)
 
     def __call__(
@@ -324,11 +324,11 @@ class P1DIntegratorKMu:
         self._geometry_cache.clear()
 
     @staticmethod
-    def integrate(p3d_Mpc, k_iMpc, weights):
+    def integrate(P3D_Mpc, k_iMpc, weights):
         """
         Integrate P3D values sampled on a :meth:`geometry` grid.
         """
-        integrand = np.asarray(p3d_Mpc) * k_iMpc**2 / (2 * np.pi)
+        integrand = np.asarray(P3D_Mpc) * k_iMpc**2 / (2 * np.pi)
         return np.sum(integrand * weights, axis=-1)
 
     def __call__(self, linear, z, k_par_iMpc, p3d_k_mu, p3d_params=None, **kwargs):

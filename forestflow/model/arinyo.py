@@ -297,15 +297,15 @@ class ArinyoModel:
         """
         from forestflow.statistics.covariance import compute_Gaussian_cov
 
-        p3d_Mpc = self.P3D_Mpc_kpar_kperp(linear, z, k_par_iMpc, k_perp_iMpc, ari_pp)
+        P3D_Mpc = self.P3D_Mpc_kpar_kperp(linear, z, k_par_iMpc, k_perp_iMpc, ari_pp)
         sigma = compute_Gaussian_cov(
-            k_par_iMpc, k_perp_iMpc, np.ravel(p3d_Mpc), Lbox_Mpc**3
+            k_par_iMpc, k_perp_iMpc, np.ravel(P3D_Mpc), Lbox_Mpc**3
         )
         return (
-            np.ravel(p3d_Mpc)
+            np.ravel(P3D_Mpc)
             + np.random.default_rng(seed).normal(scale=sigma)
             + epsilon
-        ).reshape(np.shape(p3d_Mpc))
+        ).reshape(np.shape(P3D_Mpc))
 
     def P1D_Mpc(
         self,

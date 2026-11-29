@@ -256,10 +256,10 @@ plt.colorbar()
 # plt.legend()
 # -
 
-# Pksmooth = PKL.Pk(smoothed_field, BoxSize, 0, MAS, threads, verbose)
+# P1Dsmooth = PKL.Pk(smoothed_field, BoxSize, 0, MAS, threads, verbose)
 # # 3D P(k)
-# ksmooth       = Pksmooth.k3D
-# Pk0smooth     = Pksmooth.Pk[:,0] #monopole
+# ksmooth       = P1Dsmooth.k3D
+# Pk0smooth     = P1Dsmooth.Pk[:,0] #monopole
 
 
 # +

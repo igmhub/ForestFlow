@@ -48,7 +48,7 @@ from lace.emulator.emulator_manager import set_emulator
 # %%
 n_points = 100  # in-domain chain points to evaluate at each redshift
 seed = 0
-k_Mpc = np.geomspace(0.1, 4.0, 60)  # lace_mpg is valid up to kmax_Mpc = 4.25
+k_iMpc = np.geomspace(0.1, 4.0, 60)  # lace_mpg is valid up to kmax_Mpc = 4.25
 emu_keys = ["Delta2_p", "n_p", "mF", "gamma", "sigT_Mpc", "kF_Mpc"]
 
 # Fiducial cosmology of the ForestFlow linear theory; (As, ns) are overridden per point.
@@ -109,8 +109,8 @@ for iz in range(nz):
 
 # %%
 # arrays (nz, n_points, nk); NaN where a redshift has fewer than n_points in domain
-p1d_lace = np.full((nz, n_points, k_Mpc.size), np.nan)
-p1d_gp = np.full((nz, n_points, k_Mpc.size), np.nan)
+p1d_lace = np.full((nz, n_points, k_iMpc.size), np.nan)
+p1d_gp = np.full((nz, n_points, k_iMpc.size), np.nan)
 
 for iz in range(nz):
     ss = sel[iz]
@@ -119,12 +119,12 @@ for iz in range(nz):
     # lace_mpg: one call per point
     for jj, ii in enumerate(ss):
         p1d_lace[iz, jj] = np.squeeze(
-            lace_mpg.emulate_p1d_Mpc({key: chain[key][ii, iz] for key in emu_keys}, k_Mpc)
+            lace_mpg.emulate_p1d_Mpc({key: chain[key][ii, iz] for key in emu_keys}, k_iMpc)
         )
     # forest_mpg_gp: batched over points, one redshift at a time
     p1d_gp[iz, : ss.size] = ff_gp.emulate_p1d_Mpc(
         zs[iz : iz + 1],
-        np.broadcast_to(k_Mpc, (ss.size, 1, k_Mpc.size)).copy(),
+        np.broadcast_to(k_iMpc, (ss.size, 1, k_iMpc.size)).copy(),
         {key: chain[key][ss, iz : iz + 1] for key in emu_keys},
         cosmology_parameters=[{"As": chain["As"][ii], "ns": chain["ns"][ii]} for ii in ss],
     )[:, 0]
@@ -141,9 +141,9 @@ for jz, iz in enumerate(iz_plot):
     col = f"C{jz}"
     for ii in range(min(3, n_sel[iz])):
         lab_l = f"z={zs[iz]:.2f}" if ii == 0 else None
-        axs[0].plot(k_Mpc, k_Mpc * p1d_lace[iz, ii] / np.pi, col, label=lab_l)
-        axs[0].plot(k_Mpc, k_Mpc * p1d_gp[iz, ii] / np.pi, col + "--")
-        axs[1].plot(k_Mpc, ratio[iz, ii], col, alpha=0.7)
+        axs[0].plot(k_iMpc, k_iMpc * p1d_lace[iz, ii] / np.pi, col, label=lab_l)
+        axs[0].plot(k_iMpc, k_iMpc * p1d_gp[iz, ii] / np.pi, col + "--")
+        axs[1].plot(k_iMpc, ratio[iz, ii], col, alpha=0.7)
 axs[0].set_xscale("log")
 axs[0].set_yscale("log")
 axs[0].set_xlabel(r"$k_\parallel$ [Mpc$^{-1}$]")
@@ -170,8 +170,8 @@ for iz, ax in enumerate(axs.ravel()):
     ax.axhline(0, color="k", lw=0.5)
     if n_sel[iz] > 0:
         lo, med, hi = np.percentile(ratio[iz, : n_sel[iz]], [16, 50, 84], axis=0)
-        ax.fill_between(k_Mpc, lo, hi, alpha=0.3)
-        ax.plot(k_Mpc, med)
+        ax.fill_between(k_iMpc, lo, hi, alpha=0.3)
+        ax.plot(k_iMpc, med)
     ax.set_xscale("log")
     ax.set_ylim(-0.05, 0.05)
     ax.set_title(f"z={zs[iz]:.2f} ({n_sel[iz]} points)")
@@ -214,8 +214,8 @@ print(f"{'all':>5} {n_sel.sum():5d} {r.mean():8.4f} {np.sqrt((r**2).mean()):8.4f
 iz = 3
 nn = n_sel[iz]
 fig, ax = plt.subplots(figsize=(6.5, 4.5))
-ax.plot(k_Mpc, p1d_lace[iz, :nn].std(0) / p1d_lace[iz, :nn].mean(0), label="lace_mpg")
-ax.plot(k_Mpc, p1d_gp[iz, :nn].std(0) / p1d_gp[iz, :nn].mean(0), "--", label="forest_mpg_gp")
+ax.plot(k_iMpc, p1d_lace[iz, :nn].std(0) / p1d_lace[iz, :nn].mean(0), label="lace_mpg")
+ax.plot(k_iMpc, p1d_gp[iz, :nn].std(0) / p1d_gp[iz, :nn].mean(0), "--", label="forest_mpg_gp")
 ax.set_xscale("log")
 ax.set_xlabel(r"$k_\parallel$ [Mpc$^{-1}$]")
 ax.set_ylabel(r"std($P_\mathrm{1D}$)/mean over chain points")

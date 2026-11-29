@@ -85,20 +85,20 @@ kmax_1d_plot = kmax_1d_fit + 1
 
 sim = Archive3D.training_data[0]
 
-k3d_Mpc = sim['k3d_Mpc']
+k3d_iMpc = sim['k3d_iMpc']
 mu3d = sim['mu3d']
-p3d_Mpc = sim['p3d_Mpc']
+P3D_Mpc = sim['P3D_Mpc']
 kmu_modes = get_P3D_k_mu_modes(kmax_3d_plot)
 
-mask_3d = k3d_Mpc[:, 0] <= kmax_3d_plot
+mask_3d = k3d_iMpc[:, 0] <= kmax_3d_plot
 
-mask_1d = (sim['k_Mpc'] <= kmax_1d_plot) & (sim['k_Mpc'] > 0)
-k1d_Mpc = sim['k_Mpc'][mask_1d]
-p1d_Mpc = sim['p1d_Mpc'][mask_1d]
+mask_1d = (sim['k_iMpc'] <= kmax_1d_plot) & (sim['k_iMpc'] > 0)
+k1d_iMpc = sim['k_iMpc'][mask_1d]
+P1D_Mpc = sim['P1D_Mpc'][mask_1d]
 
 # %%
-# np.sum(k3d_Mpc <= kmax_3d_fit)
-# np.sum((sim['k_Mpc'] <= kmax_1d_fit) & (sim['k_Mpc'] > 0))
+# np.sum(k3d_iMpc <= kmax_3d_fit)
+# np.sum((sim['k_iMpc'] <= kmax_1d_fit) & (sim['k_iMpc'] > 0))
 
 # %% [markdown]
 # ### Central simulation
@@ -108,10 +108,10 @@ zcen = 3
 
 info_power = {
     "sim_label": "mpg_central",
-    "k3d_Mpc": k3d_Mpc[mask_3d, :],
+    "k3d_iMpc": k3d_iMpc[mask_3d, :],
     "mu": mu3d[mask_3d, :],
     "kmu_modes": kmu_modes,
-    "k1d_Mpc": k1d_Mpc,
+    "k1d_iMpc": k1d_iMpc,
     "return_p3d": True,
     "return_p1d": True,
     # "return_cov": True,
@@ -140,29 +140,29 @@ model_Arinyo = ArinyoModel(fid_cosmo)
 
 # %%
 p3d_emu = model_Arinyo.P3D_Mpc_k_mu(
-    info_power["z"], info_power["k3d_Mpc"], info_power["mu"], out
+    info_power["z"], info_power["k3d_iMpc"], info_power["mu"], out
 )
 
 p1d_emu = model_Arinyo.P1D_Mpc(
-    info_power["z"], info_power["k1d_Mpc"], out
+    info_power["z"], info_power["k1d_iMpc"], out
 )
 
-Plin = model_Arinyo.linear.get_linP_Mpc(info_power["z"], info_power["k3d_Mpc"])
+Plin = model_Arinyo.linear.get_linP_Mpc(info_power["z"], info_power["k3d_iMpc"])
 
 # %% [markdown]
 # #### Rebin data
 
 # %%
-_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_Mpc"], info_power["mu"], test_sim_z[0]["p3d_Mpc"][mask_3d], kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_iMpc"], info_power["mu"], test_sim_z[0]["P3D_Mpc"][mask_3d], kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_p3d_sim, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_Mpc"], info_power["mu"], p3d_emu, kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_iMpc"], info_power["mu"], p3d_emu, kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_p3d_emu, mu_bins = _
 
-# _ = rebin_P3D_Mpc_mode_weighted(out["k_Mpc"], out["mu"], out["p3d_std"], kmu_modes, n_mu_bins=n_mubins)
+# _ = rebin_P3D_Mpc_mode_weighted(out["k_iMpc"], out["mu"], out["p3d_std"], kmu_modes, n_mu_bins=n_mubins)
 # knew, munew, rebin_p3d_std_emu, mu_bins = _
 
-_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_Mpc"], info_power["mu"], Plin, kmu_modes, n_mu_bins=n_mubins)
+_ = rebin_P3D_Mpc_mode_weighted(info_power["k3d_iMpc"], info_power["mu"], Plin, kmu_modes, n_mu_bins=n_mubins)
 knew, munew, rebin_plin, mu_bins = _
 
 # %% [markdown]
@@ -175,13 +175,13 @@ y = np.percentile(rat, [50, 16, 84])
 print(y[0]*100, 0.5*(y[2]-y[1])*100, np.std(rat)*100)
 
 # %%
-norm_p1d = k1d_Mpc/np.pi
+norm_p1d = k1d_iMpc/np.pi
 p1d_emu = norm_p1d * p1d_emu
 # p1d_std_emu = norm_p1d * out["p1d_std"]
-p1d_sim = norm_p1d * test_sim_z[0]["p1d_Mpc"][mask_1d]
+p1d_sim = norm_p1d * test_sim_z[0]["P1D_Mpc"][mask_1d]
 
 # %%
-_ = np.isfinite(k1d_Mpc) & (k1d_Mpc < 4) & (k1d_Mpc > 0)
+_ = np.isfinite(k1d_iMpc) & (k1d_iMpc < 4) & (k1d_iMpc > 0)
 rat = p1d_sim[_]/p1d_emu[_] - 1
 y = np.percentile(rat, [50, 16, 84])
 print(y[0]*100, 0.5*(y[2]-y[1])*100, np.std(rat)*100)
@@ -211,7 +211,7 @@ plot_p3d_snap(
 p1d_std_emu = p1d_emu * 0.001
 plot_p1d_snap(
     folder,
-    k1d_Mpc,
+    k1d_iMpc,
     p1d_sim,
     p1d_emu,
     p1d_std_emu,
@@ -242,13 +242,13 @@ for key in conv.keys():
     outs["p3d_bottom_" + key + "_x"] = knew[:, ii]
     outs["p3d_bottom_" + key + "_y"] = rebin_p3d_emu[:, ii]/rebin_p3d_sim[:, ii]
 
-outs["p1d_top_blue_x"] = out["k1d_Mpc"]
+outs["p1d_top_blue_x"] = out["k1d_iMpc"]
 outs["p1d_top_blue_y"] = p1d_sim
 
-outs["p1d_top_orange_x"] = out["k1d_Mpc"]
+outs["p1d_top_orange_x"] = out["k1d_iMpc"]
 outs["p1d_top_orange_y"] = p1d_emu
 
-outs["p1d_bottom_x"] = out["k1d_Mpc"]
+outs["p1d_bottom_x"] = out["k1d_iMpc"]
 outs["p1d_bottom_y"] = p1d_emu/p1d_sim
 
 
@@ -305,10 +305,10 @@ for isim, sim_label in enumerate(sim_labels):
 
         info_power = {
             "sim_label": sim_label,
-            "k3d_Mpc": k3d_Mpc[mask_3d, :],
+            "k3d_iMpc": k3d_iMpc[mask_3d, :],
             "mu": mu3d[mask_3d, :],
             "kmu_modes": kmu_modes,
-            "k1d_Mpc": k1d_Mpc,
+            "k1d_iMpc": k1d_iMpc,
             "return_p3d": True,
             "return_p1d": True,
             # "return_cov": True,
@@ -327,20 +327,20 @@ for isim, sim_label in enumerate(sim_labels):
         out = emulator.evaluate(emu_params=input_emu)
 
         p3d_emu = model_Arinyo.P3D_Mpc_k_mu(
-            info_power["z"], info_power["k3d_Mpc"], info_power["mu"], out
+            info_power["z"], info_power["k3d_iMpc"], info_power["mu"], out
         )
-        p1d_emu = model_Arinyo.P1D_Mpc(info_power["z"], info_power["k1d_Mpc"], out)
+        p1d_emu = model_Arinyo.P1D_Mpc(info_power["z"], info_power["k1d_iMpc"], out)
 
         _ = rebin_P3D_Mpc_mode_weighted(
-            info_power["k3d_Mpc"],
+            info_power["k3d_iMpc"],
             info_power["mu"],
-            test_sim_z[0]["p3d_Mpc"][mask_3d],
+            test_sim_z[0]["P3D_Mpc"][mask_3d],
             kmu_modes,
             n_mu_bins=n_mubins,
         )
         knew, munew, arr_p3d_sim[isim, iz], mu_bins = _
         _ = rebin_P3D_Mpc_mode_weighted(
-            info_power["k3d_Mpc"],
+            info_power["k3d_iMpc"],
             info_power["mu"],
             p3d_emu,
             kmu_modes,
@@ -349,7 +349,7 @@ for isim, sim_label in enumerate(sim_labels):
         knew, munew, arr_p3d_emu[isim, iz], mu_bins = _
 
         arr_p1d_emu[isim, iz] = p1d_emu
-        arr_p1d_sim[isim, iz] = test_sim_z[0]["p1d_Mpc"][mask_1d]
+        arr_p1d_sim[isim, iz] = test_sim_z[0]["P1D_Mpc"][mask_1d]
 
         params_sim[isim, iz, 0] = test_sim_z[0]["arinyo_fixp3d"]["bias"]
         params_sim[isim, iz, 1] = test_sim_z[0]["arinyo_fixp3d"]["bias_eta"]
@@ -416,7 +416,7 @@ for i0 in mu_use:
 i0 = 4
 for iz in range(1, arr_p3d_sim.shape[1]):
     y = arr_p1d_emu[0, iz, :] / arr_p1d_sim[0, iz, :] - 1
-    ax[i0].plot(info_power["k1d_Mpc"], y, color=cmap(iz))
+    ax[i0].plot(info_power["k1d_iMpc"], y, color=cmap(iz))
 
 
 ftsize = 20
@@ -481,7 +481,7 @@ for i0 in mu_use:
 
 i0 = 4
 for iz in range(arr_p3d_sim.shape[1]):
-    xsave = out["k1d_Mpc"]
+    xsave = out["k1d_iMpc"]
     ysave = arr_p1d_emu[0, iz, :]/arr_p1d_sim[0, iz, :]-1
 
     outs["panel"+str(i0)+"_"+label+"_x"] = xsave
@@ -548,7 +548,7 @@ print(y[0]*100, 0.5*(y[2]-y[1])*100, np.std(rat)*100)
 0.46359229254580026 2.6011666971809393 2.8853753620362728
 
 # %%
-_ = np.isfinite(k1d_Mpc) & (k1d_Mpc < 4) & (k1d_Mpc > 0)
+_ = np.isfinite(k1d_iMpc) & (k1d_iMpc < 4) & (k1d_iMpc > 0)
 rat = arr_p1d_emu[0, 1:, _]/arr_p1d_sim[0, 1:, _] - 1
 y = np.percentile(rat, [50, 16, 84])
 print(y[0]*100, 0.5*(y[2]-y[1])*100, np.std(rat)*100)
@@ -600,7 +600,7 @@ savename = folder + "test_cosmo/test_cosmo_P1D"
 for ext in [".png", ".pdf"]:
     plot_p1d_test_sims(
         sim_labels,
-        info_power["k1d_Mpc"],
+        info_power["k1d_iMpc"],
         rat_p1d,
         savename=savename+ext,
         fontsize=20,
@@ -628,7 +628,7 @@ for jj in range(med_rat_p3d.shape[0]):
         outs["p3d_panel" + str(jj) + "_" + key + "_x"] = knew[:, ii]
         outs["p3d_panel" + str(jj) + "_" + key + "_y"] = med_rat_p3d[jj, :, ii]
 
-    outs["p1d_panel" + str(jj) + "_x"] = out["k1d_Mpc"]
+    outs["p1d_panel" + str(jj) + "_x"] = out["k1d_iMpc"]
     outs["p1d_panel" + str(jj) + "_y"] = med_rat_p1d[jj]
 
 

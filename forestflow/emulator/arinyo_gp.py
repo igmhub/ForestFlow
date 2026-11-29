@@ -16,7 +16,8 @@ import numpy as np
 
 @dataclass(frozen=True)
 class ArinyoGPConfig:
-    """Kernel and numerical settings for an Arinyo target GP.
+    """
+    Kernel and numerical settings for an Arinyo target GP.
 
     The kernel is ``Matern(nu)`` with one length scale per input, optionally
     multiplied by a fitted amplitude (``fit_amplitude``). ``alpha`` is a fixed

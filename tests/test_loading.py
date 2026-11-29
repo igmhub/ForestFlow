@@ -18,8 +18,8 @@ INPUT = {"Delta2_p": 0.35, "n_p": -2.3, "mF": 0.66, "sigT_Mpc": 0.128,
          "gamma": 1.51, "kF_Mpc": 10.6}
 
 
-def test_default_label_loads_the_default_cinn():
-    emulator = load_emulator()
+def test_cinn_label_loads_the_cinn():
+    emulator = load_emulator(DEFAULT_EMULATOR_KEY)
     assert isinstance(emulator, P3DEmulator)
     assert emulator.uses_sampling
     assert load_emulator(DEFAULT_EMULATOR_KEY).output_labels == emulator.output_labels
@@ -32,7 +32,7 @@ def test_unknown_gp_options_are_rejected():
 
 @needs_gp
 def test_gp_and_cinn_share_the_interface():
-    cinn, gp = load_emulator(), load_emulator("forest_mpg_gp", compile_model=True)
+    cinn, gp = load_emulator(DEFAULT_EMULATOR_KEY), load_emulator("forest_mpg_gp", compile_model=True)
     assert isinstance(gp, ArinyoGPEmulator) and not gp.uses_sampling
     assert list(gp.input_labels) == list(cinn.input_labels)
     assert list(gp.output_labels) == list(cinn.output_labels)

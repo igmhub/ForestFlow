@@ -14,7 +14,7 @@ from forestflow.plots.style import house_style
 @house_style
 def plot_p3d_L1O(
     z_use: Any,
-    k_Mpc: ArrayLike,
+    k_iMpc: ArrayLike,
     mu: ArrayLike,
     residual: ArrayLike,
     mu_bins: ArrayLike,
@@ -30,7 +30,7 @@ def plot_p3d_L1O(
     ----------
     z_use : array_like
         Redshifts defining the subplot order.
-    k_Mpc, mu : array_like of shape (n_k, n_mu)
+    k_iMpc, mu : array_like of shape (n_k, n_mu)
         Rebinned P3D wavenumbers in ``Mpc^-1`` and angle cosines. ``mu`` is
         accepted for API compatibility; bin labels derive from ``mu_bins``.
     residual : array_like of shape (n_folds, n_z, n_k, n_mu)
@@ -82,7 +82,7 @@ def plot_p3d_L1O(
                 lab = None
 
             color = "C" + str(mi)
-            mu_mask = np.isfinite(k_Mpc[:, mi])
+            mu_mask = np.isfinite(k_iMpc[:, mi])
 
             # Calculate fractional error statistics
             frac_err = np.mean(residual[:, ii, mu_mask, mi], axis=0)
@@ -90,14 +90,14 @@ def plot_p3d_L1O(
 
             # Add a line plot with shaded error region to the current subplot
             axs[ii].plot(
-                k_Mpc[mu_mask, mi],
+                k_iMpc[mu_mask, mi],
                 frac_err,
                 label=lab,
                 color=color,
                 lw=2.5,
             )
             axs[ii].fill_between(
-                k_Mpc[mu_mask, mi],
+                k_iMpc[mu_mask, mi],
                 frac_err - frac_err_err,
                 frac_err + frac_err_err,
                 color=color,

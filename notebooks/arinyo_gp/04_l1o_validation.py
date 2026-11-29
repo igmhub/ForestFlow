@@ -311,7 +311,7 @@ def measurement_ratios(snapshot, smoothed, fitter):
     _, _, meas_p3d, _ = rebin_P3D_Mpc_mode_weighted(
         fitter.data.k3d, fitter.data.mu3d, fitter.data.p3d, fitter._mpg_k_mu_modes, n_mu_bins=n_mu_bins)
     k1d = fitter.data.k1d
-    smooth_p1d = np.interp(k1d, smoothed["k_Mpc"], smoothed["p1d_Mpc_smooth"])
+    smooth_p1d = np.interp(k1d, smoothed["k_iMpc"], smoothed["P1D_Mpc_smooth"])
     # lace_mpg emulator at the snapshot's own inputs, within its k range
     in_lace = k1d <= lace_emulator.kmax_Mpc
     lace_p1d = np.squeeze(lace_emulator.emulate_p1d_Mpc(
