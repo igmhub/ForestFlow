@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm>=8"]
+requires = ["setuptools>=68", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -60,6 +60,12 @@ mpi = ["mpi4py"]
 # corner is used by the notebooks/Figures_CM2025 reproductions
 extended = ["torch", "freia", "hankl", "astropy", "getdist", "mpi4py", "corner"]
 
+
+[tool.setuptools_scm]
+# version from git: on a tag vX.Y.Z exactly X.Y.Z; N commits after it
+# X.Y.(Z+1).devN+g<hash> (".dYYYYMMDD" with uncommitted changes)
+version_file = "forestflow/_version.py"
+fallback_version = "0.0.0"
 
 [tool.setuptools.packages.find]
 include = ["forestflow", "forestflow.*"]
