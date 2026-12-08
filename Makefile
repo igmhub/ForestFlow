@@ -12,7 +12,7 @@ test-unit:
 	pytest -q -m "not pretrained_model"
 
 test-regression:
-	pytest -q -m pretrained_model
+	pytest -q tests/test_p1d_regression.py
 
 NOTEBOOKS_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))notebooks
 

@@ -50,4 +50,4 @@ Maps 6 emulator inputs -> 8 Arinyo coefficients; `p1d.py` turns them into P1D fo
 - `P1DEmulator.set_linear_theory` caches by (cosmology dict, z); `set_cosmology` resets cache. Mock-smoothing props
   (`emu_type`, `kmax_Mpc`, `input_norm`, `norm_imF`, `func_poly`) lazily load LaCE `CH24_mpgcen_gpr`.
 - GP bundle is a pickle (sklearn + `Transf_data`): only load trusted files; sklearn version must be compatible.
-- Only `P3DEmulator` imports torch (lazy `__getattr__` in `__init__.py`); keep GP path torch-free (`tests/test_import_hygiene.py`).
+- Only `P3DEmulator` imports torch (lazy `__getattr__` in `__init__.py`); keep GP path torch-free.

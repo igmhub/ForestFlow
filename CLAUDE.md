@@ -32,9 +32,9 @@ from forestflow.priors import get_IGM_priors, get_arinyo_priors  # DESI DR1 P1D,
 - Tutorials: `notebooks/Tutorials/Tutorial_emulator.py`, `Tutorial_Arinyo.py`, `Tutorial_priors.py`.
 
 ## Tests (env: lace conda env)
-- Fast: `python -m pytest -q -m "not pretrained_model"` (= `make test-unit`; ~70 tests, <1 min, uses the GP
-  bundle in `data/`). Regression: `-m pretrained_model` (`tests/test_pretrained_scientific_regression.py`).
-- Units/projections: `tests/test_scientific_units.py`; GP: `tests/test_arinyo_gp.py`.
+- One reference-value regression: `python -m pytest -q` (~4 s; `tests/test_p1d_regression.py`, the
+  `forest_mpg_gp` P1D at the mpg_central cosmology/IGM inputs, z=3, vs stored numbers, rtol 1e-6; uses the
+  GP bundle in `data/`). No test carries the `pretrained_model` marker any more.
 
 ## Data / assets (`data/` is gitignored; assets live on disk, not in git)
 - `forestflow.paths.get_data_path()` -> `<repo>/data`; `get_path_repo()`; external analysis data

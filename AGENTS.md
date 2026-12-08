@@ -50,8 +50,7 @@ After explicitly installing a compatible LaCE checkout:
 
 ```bash
 python -m pip install -e ".[test]"
-pytest -q -m "not pretrained_model"
-pytest -q -m pretrained_model  # requires the pretrained scientific model assets
+pytest -q
 ```
 
-The Makefile provides `test-unit` and `test-regression` equivalents. Use `tests/test_scientific_units.py` for units, projections and binning; also select fitting (`forestflow/fitting/`), compiled inference, checkpoint and manifest tests as appropriate. Run pretrained regression for numerical/model changes when its prerequisites are available. Validate the cup1d adapter for interface changes. For documentation changes install `.[docs]` and run `make docs`.
+The suite is a single reference-value regression, `tests/test_p1d_regression.py`: the `forest_mpg_gp` P1D at fixed cosmology and IGM inputs against stored numbers. Run it for numerical/model changes. Validate the cup1d adapter for interface changes. For documentation changes install `.[docs]` and run `make docs`.

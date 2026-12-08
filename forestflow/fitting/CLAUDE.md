@@ -36,4 +36,3 @@ Stored fits are read back by `GadgetArchive3D.add_arinyo_fixp3d` from `data/best
 - `_build_model` caches `(linear, ArinyoModel)` by `(sim_label, cosmo_params)` and builds a full CAMB cosmology per
   new key (slow); `zlist` default `MPG_SIM_REDSHIFTS` = 2.0..4.5 step 0.25.
 - Parameter vectors are positional; reordering `PARAM_NAMES` breaks saved fits and emulator targets.
-- Tests: `tests/test_fitting_api.py`, `tests/test_gaussian_fitting_errors.py`, `tests/test_external_hybrid_geometry.py`.

@@ -39,5 +39,4 @@ Physical model: Arinyo P3D from LaCE linear power; P1D/Px projections delegate t
   object (identity check): pass the same LaCE object you built the model with (cup1d does).
 - `n_k_table=2000`: large k arrays are tabulated + cubic spline in (ln k, ln P); small arrays call LaCE directly.
 - LaCE sets the trusted k range (default kmax 200 1/Mpc); no extrapolation guard here.
-- Tests: `tests/test_scientific_units.py`, `tests/test_arinyo_nonlinear.py`, `tests/test_linear_cosmology.py`,
-  `tests/test_p1d_cosmology_cache.py`.
+- Tests: `tests/test_p1d_regression.py` (end-to-end `forest_mpg_gp` P1D reference values).

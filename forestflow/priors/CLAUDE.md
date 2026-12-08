@@ -32,5 +32,5 @@ Two parts: (1) packaged DESI DR1 P1D priors (`core.py`, imported with the packag
 
 ## Rules
 - Never import cup1d here (cup1d depends on ForestFlow); chain decoding lives in cup1d.
-- Imports of getdist/vega/astropy must stay inside functions (`tests/test_import_hygiene.py`).
+- Imports of getdist/vega/astropy must stay inside functions.
 - Workflow: `notebooks/Tutorials/Tutorial_priors.py`, `notebooks/Figures_CM2026/desi_priors.py`.
