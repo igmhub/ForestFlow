@@ -86,10 +86,27 @@ def load_l1o_emulator(emulator_label: str, simulation_index: int, simulation_lab
         ``"forest_mpg_gp"``.
     simulation_index, simulation_label : int, str
         Position and label of the excluded simulation, e.g. ``0`` and
-        ``"mpg_0"``. cINN bundles are indexed by position, GP bundles by label.
+        ``"mpg_0"``. cINN bundles are indexed by position (by label for
+        ``mpg_central``, as ``scripts/training_emulators/train_emulator.py``
+        names them), GP bundles by label.
+
+    Notes
+    -----
+    L1O bundles are not tracked in git. GP ones are written by
+    ``notebooks/arinyo_gp/04_l1o_validation.py`` to
+    ``data/gp_emulators/l1O_<sim_label>.pkl``; cINN ones by
+    ``scripts/training_emulators/train_emulator.py`` to
+    ``data/emulator_models/l1O/``.
     """
     if emulator_label in GP_EMULATOR_LABELS:
-        return ArinyoGPEmulator.load(gp_emulator_path(f"l1O_{simulation_label}"))
+        path = gp_emulator_path(f"l1O_{simulation_label}")
+        if not os.path.isfile(path):
+            raise FileNotFoundError(
+                f"GP leave-one-out bundle {path} not found; it is not tracked in "
+                "git, train it with notebooks/arinyo_gp/04_l1o_validation.py"
+            )
+        return ArinyoGPEmulator.load(path)
     from forestflow.emulator.p3d_cinn import P3DEmulator
 
-    return P3DEmulator(key=f"l1O/{emulator_label}_l1O_{simulation_index}")
+    suffix = simulation_label if simulation_label == "mpg_central" else simulation_index
+    return P3DEmulator(key=f"l1O/{emulator_label}_l1O_{suffix}")
