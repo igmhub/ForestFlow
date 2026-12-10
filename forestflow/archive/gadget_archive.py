@@ -544,86 +544,54 @@ class GadgetArchive3D(GadgetArchive):
             )
             return flag
 
-        if sim_label == "mpg_hypercube":
-            ii = 0
-            for isim in range(30):
-                ind_sim = archive[ii]["sim_label"]
-                flag = get_flag_out(ind_sim, kmax_3d, kmax_1d)
-                file = os.path.join(
-                    self.base_folder,
-                    "data",
-                    "best_arinyo",
-                    "minimizer",
-                    flag + ".npz",
-                )
-                data = np.load(file, allow_pickle=True)
-                best_params = data["best_params"]
-                ind_snap = data["ind_snap"]
-                val_scaling = data["val_scaling"]
-
-                nelem = len(best_params)
-                for jj in range(nelem):
-                    if ind_sim != archive[ii]["sim_label"]:
-                        raise ValueError("sim_label does not match")
-
-                    ind = np.argwhere(
-                        (ind_snap == archive[ii]["ind_snap"])
-                        & (val_scaling == archive[ii]["val_scaling"])
-                    )[0, 0]
-
-                    archive[ii]["Arinyo_min"] = best_params[ind]
-                    archive[ii]["Arinyo_min"]["bias"] = -np.abs(
-                        archive[ii]["Arinyo_min"]["bias"]
-                    )
-                    # bias_eta = bias * beta / fz
-                    archive[ii]["Arinyo_min"]["bias_eta"] = (
-                        archive[ii]["Arinyo_min"]["bias"]
-                        * archive[ii]["Arinyo_min"]["beta"]
-                        / archive[ii]["f_p"]
-                    )
-                    archive[ii]["Arinyo_min"]["q1"] = np.abs(
-                        archive[ii]["Arinyo_min"]["q1"]
-                    )
-                    archive[ii]["Arinyo_min"]["q2"] = np.abs(
-                        archive[ii]["Arinyo_min"]["q2"]
-                    )
-                    ii += 1
-        else:
-            flag = get_flag_out(sim_label, kmax_3d, kmax_1d)
+        def load_fit(ind_sim: Any) -> Any:
+            """Load one simulation's independent-fit product."""
             file = os.path.join(
                 self.base_folder,
                 "data",
                 "best_arinyo",
                 "minimizer",
-                flag + ".npz",
+                get_flag_out(ind_sim, kmax_3d, kmax_1d) + ".npz",
             )
-            data = np.load(file, allow_pickle=True)
-            best_params = data["best_params"]
-            ind_snap = data["ind_snap"]
-            val_scaling = data["val_scaling"]
+            return np.load(file, allow_pickle=True)
 
-            nelem = len(best_params)
-            for ii in range(nelem):
-                ind = np.argwhere(
-                    (ind_snap == archive[ii]["ind_snap"])
-                    & (val_scaling == archive[ii]["val_scaling"])
-                )[0, 0]
-                archive[ii]["Arinyo_min"] = best_params[ind]
-                archive[ii]["Arinyo_min"]["bias"] = -np.abs(
-                    archive[ii]["Arinyo_min"]["bias"]
+        def attach(snapshot: dict[str, Any], data: Any) -> None:
+            """Attach the fit row of this snapshot (same ``ind_snap`` and ``val_scaling``).
+
+            The archive is matched snapshot by snapshot, not by position: a testing
+            archive holds one mean-flux rescaling while a hypercube fit file holds all
+            of them (11 snapshots x 5 rescalings).
+            """
+            rows = np.flatnonzero(
+                (data["ind_snap"] == snapshot["ind_snap"])
+                & np.isclose(data["val_scaling"], snapshot["val_scaling"])
+            )
+            if len(rows) == 0:
+                raise ValueError(
+                    f"no Arinyo fit for {snapshot['sim_label']} ind_snap "
+                    f"{snapshot['ind_snap']} val_scaling {snapshot['val_scaling']}"
                 )
-                # bias_eta = bias * beta / fz
-                archive[ii]["Arinyo_min"]["bias_eta"] = (
-                    archive[ii]["Arinyo_min"]["bias"]
-                    * archive[ii]["Arinyo_min"]["beta"]
-                    / archive[ii]["f_p"]
-                )
-                archive[ii]["Arinyo_min"]["q1"] = np.abs(
-                    archive[ii]["Arinyo_min"]["q1"]
-                )
-                archive[ii]["Arinyo_min"]["q2"] = np.abs(
-                    archive[ii]["Arinyo_min"]["q2"]
-                )
+            params = dict(data["best_params"][rows[0]])
+            params["bias"] = -np.abs(params["bias"])
+            # bias_eta = bias * beta / fz
+            params["bias_eta"] = params["bias"] * params["beta"] / snapshot["f_p"]
+            params["q1"] = np.abs(params["q1"])
+            params["q2"] = np.abs(params["q2"])
+            snapshot["Arinyo_min"] = params
+
+        if sim_label == "mpg_hypercube":
+            fits = {}
+            for snapshot in archive:
+                label = snapshot["sim_label"]
+                if label not in fits:
+                    fits[label] = load_fit(label)
+                attach(snapshot, fits[label])
+        else:
+            data = load_fit(sim_label)
+            for snapshot in archive:
+                if snapshot["sim_label"] != sim_label:
+                    raise ValueError("sim_label does not match")
+                attach(snapshot, data)
 
     def _summarize_training_values(
         self, zmin: float, zmax: float, values: Any, names: Any
