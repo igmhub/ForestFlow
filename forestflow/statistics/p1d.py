@@ -324,12 +324,14 @@ class P1DIntegratorKMu:
         self._geometry_cache.clear()
 
     @staticmethod
-    def integrate(P3D_Mpc, k_iMpc, weights):
+    def integrate(P3D_Mpc, k_iMpc, weights, xp=np):
         """
         Integrate P3D values sampled on a :meth:`geometry` grid.
+
+        ``xp`` is ``numpy`` (default) or ``jax.numpy`` for prepared evaluators.
         """
-        integrand = np.asarray(P3D_Mpc) * k_iMpc**2 / (2 * np.pi)
-        return np.sum(integrand * weights, axis=-1)
+        integrand = xp.asarray(P3D_Mpc) * k_iMpc**2 / (2 * np.pi)
+        return xp.sum(integrand * weights, axis=-1)
 
     def __call__(self, linear, z, k_par_iMpc, p3d_k_mu, p3d_params=None, **kwargs):
         """

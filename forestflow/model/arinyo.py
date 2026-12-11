@@ -15,6 +15,29 @@ from forestflow.statistics.p1d import P1DIntegratorKMu
 from forestflow.utils import broadcast_leading_dimensions
 
 
+def arinyo_nonlinear_correction(linP_Mpc, k_iMpc, mu, q1, q2, kvav, av, bv, kp, xp=np):
+    """Arinyo ``D_NL`` from broadcast coefficient arrays (NumPy or JAX).
+
+    The formula of :meth:`ArinyoModel.nonlinear_correction`, shared with
+    prepared array evaluators; ``xp`` is ``numpy`` or ``jax.numpy``.
+    """
+    delta2 = k_iMpc**3 * linP_Mpc / (2 * np.pi**2)
+    nonlin = delta2 * (q1 + q2 * delta2)
+    velocity = k_iMpc**av / kvav * xp.abs(mu)**bv
+    pressure = (k_iMpc / kp) ** 2
+    return xp.exp(nonlin * (1 - velocity) - pressure)
+
+
+def arinyo_p3d_terms(linP_Mpc, fz, mu, bias, bias_eta, d_nl):
+    """Arinyo P3D, Lya Kaiser factor and ``D_NL`` (any array namespace).
+
+    ``(bias + bias_eta * f * mu**2)**2 * D_NL * P_L``; the formula of
+    :meth:`ArinyoModel.kernel_terms`.
+    """
+    kaiser = bias + bias_eta * fz * mu**2
+    return linP_Mpc * kaiser**2 * d_nl, kaiser, d_nl
+
+
 class ArinyoModel:
     """
     Evaluate the Arinyo flux-power model from LaCE linear theory.
@@ -135,9 +158,8 @@ class ArinyoModel:
         """
         bias = broadcast_leading_dimensions(ari_pp["bias"], k_iMpc)
         bias_eta = broadcast_leading_dimensions(ari_pp["bias_eta"], k_iMpc)
-        kaiser = bias + bias_eta * fz * mu**2
         d_nl = self.nonlinear_correction(linP_Mpc, k_iMpc, mu, ari_pp)
-        return linP_Mpc * kaiser**2 * d_nl, kaiser, d_nl
+        return arinyo_p3d_terms(linP_Mpc, fz, mu, bias, bias_eta, d_nl)
 
     @staticmethod
     def pressure_leg(k_iMpc, kp):
@@ -188,17 +210,11 @@ class ArinyoModel:
         apply it exactly once while retaining their own tracer Kaiser terms.
         ``k`` is in 1/Mpc and ``linP_Mpc`` is in Mpc^3.
         """
-        q1 = broadcast_leading_dimensions(ari_pp["q1"], k_iMpc)
-        q2 = broadcast_leading_dimensions(ari_pp["q2"], k_iMpc)
-        av = broadcast_leading_dimensions(ari_pp["av"], k_iMpc)
-        kvav = broadcast_leading_dimensions(ari_pp["kvav"], k_iMpc)
-        bv = broadcast_leading_dimensions(ari_pp["bv"], k_iMpc)
-        kp = broadcast_leading_dimensions(ari_pp["kp"], k_iMpc)
-        delta2 = k_iMpc**3 * linP_Mpc / (2 * np.pi**2)
-        nonlin = delta2 * (q1 + q2 * delta2)
-        velocity = k_iMpc**av / kvav * np.abs(mu)**bv
-        pressure = (k_iMpc / kp) ** 2
-        return np.exp(nonlin * (1 - velocity) - pressure)
+        return arinyo_nonlinear_correction(
+            linP_Mpc, k_iMpc, mu,
+            *(broadcast_leading_dimensions(ari_pp[name], k_iMpc)
+              for name in ("q1", "q2", "kvav", "av", "bv", "kp")),
+        )
 
     def P3D_Mpc_k_mu(
         self,
