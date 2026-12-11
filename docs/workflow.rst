@@ -184,6 +184,16 @@ Arinyo coefficients
    the shape of the inputs (scalar, ``(n_z,)`` or ``(n_batch, n_z)``); the GP
    prediction is the deterministic posterior mean.
 
+   For a prepared NumPy/JAX inference path, call
+   ``ArinyoGPEmulator.numerical_state(xp=...)`` once after loading the trusted
+   bundle. ``forestflow.emulator.arinyo_gp_numerics`` evaluates the same
+   fitted constant-times-Matérn-5/2 posterior mean from frozen training
+   inputs, posterior coefficients and transformation statistics. The input
+   transform is ``transf_stand`` (log ``Delta2_p`` then standardization);
+   output inversion restores the stored standardization and the ``bias`` and
+   ``kvav`` log transforms. Training, sklearn objects and GP variance remain
+   on the host. Enable JAX float64 before exporting JAX arrays.
+
 Domain metadata
    Stored in the bundle: pivot of the linear-power inputs ``kp_iMpc = 0.7``
    1/Mpc, P3D and P1D fitting cuts ``kmax_3d_iMpc = 4.5`` and

@@ -240,6 +240,16 @@ class ArinyoGPEmulator:
             self.predict_transformed(emu_params), type_stand="output", direct=False
         )
 
+    def numerical_state(self, *, xp=np):
+        """Export frozen arrays for exact NumPy/JAX mean inference.
+
+        Loading, fitting and the sklearn transform remain on the host. Pass
+        ``jax.numpy`` only after enabling JAX float64 at process startup.
+        """
+        from .arinyo_gp_numerics import export_numerical_state
+
+        return export_numerical_state(self, xp=xp)
+
     def save(self, path: str | Path):
         """Persist a local, trusted Python bundle with transform and provenance."""
         path = Path(path)
