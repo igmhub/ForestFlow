@@ -1,5 +1,14 @@
 """
 Leave-one-out covariance calculations for ForestFlow emulators.
+
+Why the reference is the P1D of the Arinyo fit and not the simulation P1D
+------------------------------------------------------------------------
+The covariance enters the likelihood as the emulator error on a SMOOTH model P1D compared with the data. The simulation
+P1D carries the cosmic variance of one realization (box size, seed), which is not an emulator error and must not be
+counted: the fit to the simulation removes that noise. Measured 2026-12-19: fit/sim rms 0.98 / 0.59 / 0.71 % at
+k 0.1-1 / 1-3 / 3-5.5 /Mpc for every emulator (it is the same simulations); emu/fit is what the emulator adds
+(forest_mpg_gp 2.76 / 2.96 / 3.64 %, forest_mpg7 0.65 / 0.73 / 1.08 %). What this reference leaves out is the error of the
+Arinyo model itself (the part of fit/sim that is not noise); separating it needs paired seeds (mpg_central vs mpg_seed).
 """
 
 import numpy as np

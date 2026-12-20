@@ -16,6 +16,8 @@ passed as keyword arguments, only when needed.
 from __future__ import annotations
 
 import os
+
+import numpy as np
 from typing import Any
 
 import forestflow
@@ -27,10 +29,21 @@ from forestflow.emulator.labels import DEFAULT_EMULATOR_KEY
 
 __all__ = ["EMULATOR_LABELS", "GP_EMULATOR_LABELS", "load_emulator", "load_l1o_emulator"]
 
-#: Labels of the Gaussian-process emulators, stored in ``data/gp_emulators``.
-GP_EMULATOR_LABELS = ("forest_mpg_gp",)
+#: Labels of the Gaussian-process emulators, stored in ``data/gp_emulators``: ``forest_mpg_gp`` (sklearn pickle,
+#: six inputs), ``forest_mpg7`` (``.npz`` arrays, seven inputs with the filtering scale; :mod:`.arinyo_gp7`) and
+#: ``forest_mpg7a``: forest_mpg7 trained with each simulation's own z_rei (kF_filt sampled in inference);
+#: ``forest_mpg7b``: linear mean + residual GP on the six forest_mpg_gp inputs (:mod:`.arinyo_gp7b`, no blend);
+#: ``forest_mpg7ab``: the same on seven inputs with forest_mpg7a's filtering scale. Any ``forest_mpg7*`` label is an
+#: ``.npz`` bundle; its class comes from the bundle's ``model`` tag.
+GP_EMULATOR_LABELS = ("forest_mpg_gp", "forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab")
+_NPZ_GP_LABELS = ("forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab")
 #: Labels of the emulators users are expected to choose between.
 EMULATOR_LABELS = (DEFAULT_EMULATOR_KEY,) + GP_EMULATOR_LABELS
+
+
+def _is_npz_gp(emulator_label: str) -> bool:
+    """forest_mpg7* labels (registered ones and trial variants such as forest_mpg7a_opt) are .npz bundles."""
+    return emulator_label in _NPZ_GP_LABELS or str(emulator_label).startswith("forest_mpg7")
 
 
 def gp_emulator_path(emulator_label: str) -> str:
@@ -39,7 +52,7 @@ def gp_emulator_path(emulator_label: str) -> str:
         os.path.dirname(forestflow.__path__[0]),
         "data",
         "gp_emulators",
-        f"{emulator_label}.pkl",
+        f"{emulator_label}.npz" if _is_npz_gp(emulator_label) else f"{emulator_label}.pkl",
     )
 
 
@@ -67,6 +80,19 @@ def load_emulator(emulator_label: str | None = "forest_mpg_gp", **kwargs: Any):
         Emulator with ``evaluate``, ``input_labels``, ``output_labels``,
         ``uses_sampling`` and the training-domain metadata properties.
     """
+    if _is_npz_gp(emulator_label):
+        kwargs.pop("compile_model", None)
+        path = gp_emulator_path(emulator_label)
+        # the class from the bundle's own tag, not the label (forest_mpg7ab is a linear-mean bundle)
+        with np.load(path, allow_pickle=False) as d:
+            linear_mean = "model" in d and str(d["model"]) == "forest_mpg7b"
+        if linear_mean:
+            from forestflow.emulator.arinyo_gp7b import ArinyoGP7bEmulator
+
+            return ArinyoGP7bEmulator.load(path, **kwargs)
+        from forestflow.emulator.arinyo_gp7 import ArinyoGP7Emulator
+
+        return ArinyoGP7Emulator.load(path, **kwargs)
     if emulator_label in GP_EMULATOR_LABELS:
         kwargs.pop("compile_model", None)
         return ArinyoGPEmulator.load(gp_emulator_path(emulator_label), **kwargs)

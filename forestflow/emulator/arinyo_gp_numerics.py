@@ -1,4 +1,5 @@
-"""Frozen array-only inference state for the fitted Matérn-5/2 Arinyo GP."""
+"""Frozen array-only inference state for the fitted Matérn-5/2 Arinyo GPs (``forest_mpg_gp``: six inputs from the
+sklearn bundle; ``forest_mpg_gp_kfilt``: seven inputs, :mod:`forestflow.emulator.arinyo_gp_kfilt`)."""
 
 from __future__ import annotations
 
@@ -28,6 +29,8 @@ class ArinyoGPNumericalState:
     y_train_std: object
     kernel_constant: float
     length_scale: object
+    # inputs entering the standardization as their logarithm (forest_mpg_gp: Delta2_p only)
+    log_inputs: tuple[bool, ...] = (True, False, False, False, False, False)
 
 
 def export_numerical_state(emulator, *, xp=np) -> ArinyoGPNumericalState:
@@ -70,9 +73,10 @@ def export_numerical_state(emulator, *, xp=np) -> ArinyoGPNumericalState:
 
 
 def transformed_inputs(physical, state: ArinyoGPNumericalState, *, xp=np):
-    """Match ``Transf_data.transf_stand(..., type_stand='input')``."""
+    """Match ``Transf_data.transf_stand(..., type_stand='input')`` (log of the ``log_inputs``, then standardize)."""
     physical = xp.asarray(physical)
-    transformed = xp.stack((xp.log(physical[..., 0]),) + tuple(physical[..., i] for i in range(1, 6)), axis=-1)
+    transformed = xp.stack(tuple(xp.log(physical[..., i]) if log else physical[..., i]
+                                 for i, log in enumerate(state.log_inputs)), axis=-1)
     return (transformed - state.input_mean) / state.input_std
 
 
@@ -90,7 +94,7 @@ def posterior_mean(physical, state: ArinyoGPNumericalState, *, xp=np):
 def posterior_mean_from_transformed(x, state: ArinyoGPNumericalState, *, xp=np):
     """GP mean from standardized input, including exact training coordinates."""
     x = xp.asarray(x)
-    flat = x.reshape((-1, len(INPUT_NAMES)))
+    flat = x.reshape((-1, len(state.input_labels)))
     delta = (flat[:, None, :] - state.X_train[None, :, :]) / state.length_scale
     r2 = xp.sum(delta * delta, axis=-1)
     r = xp.sqrt(xp.where(r2 > 0, r2, 1.0))
@@ -113,5 +117,10 @@ def physical_outputs(transformed_mean, state: ArinyoGPNumericalState, *, xp=np):
 
 
 def evaluate_numerical(physical, state: ArinyoGPNumericalState, *, xp=np):
-    """Return physical Arinyo coefficients from ordered six-input arrays."""
+    """Return physical Arinyo coefficients from input arrays ordered as ``state.input_labels``.
+
+    States with their own ``evaluate`` (forest_mpg7b, :class:`forestflow.emulator.arinyo_gp7b.FrozenGP7b`) use it.
+    """
+    if hasattr(state, "evaluate"):
+        return state.evaluate(physical, xp=xp)
     return physical_outputs(posterior_mean(physical, state, xp=xp), state, xp=xp)

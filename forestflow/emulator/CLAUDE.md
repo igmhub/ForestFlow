@@ -4,7 +4,21 @@ Maps 6 emulator inputs -> 8 Arinyo coefficients; `p1d.py` turns them into P1D fo
 
 ## Modules
 - `loading.py`: `load_emulator(label="forest_mpg_gp", **kw)` single entry point; `load_l1o_emulator(label, idx, sim_label)`;
-  `GP_EMULATOR_LABELS=("forest_mpg_gp",)`, `EMULATOR_LABELS`, `gp_emulator_path(label)` -> `data/gp_emulators/<label>.pkl`.
+  `GP_EMULATOR_LABELS` (forest_mpg_gp, forest_mpg7, forest_mpg7a, forest_mpg7b), `EMULATOR_LABELS`, `gp_emulator_path(label)` ->
+  `data/gp_emulators/<label>.pkl`; every `forest_mpg7*` label (trial variants too, e.g. forest_mpg7a_opt) is an `.npz`
+  bundle, `forest_mpg7b*` -> `ArinyoGP7bEmulator`, other `forest_mpg7*` -> `ArinyoGP7Emulator`.
+- `arinyo_gp7.py`: `ArinyoGP7Emulator` (forest_mpg7: 7 inputs, shared unit-amplitude Matern-5/2, zero mean, `.npz` bundle of
+  arrays, `fit`/`evaluate`/`predict_physical(xp)`/`numerical_state`/`save`/`load`), `filtering_inputs(records, z_reion=None)` (training
+  kF_filt from each simulation's T0 snapshots; z_reion: common 15, or a mapping such as `simulation_z_reion()` from
+  `data/mpg_reionization.csv` for forest_mpg7a, bundle `metadata["filtering"]["z_reion"] = "own"`). Training:
+  `train_forest_mpg7.py [--z-reion own] [--name]`. Trained by `scripts/training_emulators/train_forest_mpg7.py` (also writes
+  `data/covariance/l1O_cov_forest_mpg7.npy`); targets `data/best_arinyo/joint_k3d4.5_k1d6.0/`.
+- `filtering.py`: filtering wavenumber (Gnedin & Hui) from the sigT history: `filtering_quadrature(z, n_nodes=8)` (Gauss-Legendre
+  in a between z and `Z_HOLD=4.5`, closed form above, sigT held there up to `Z_REION=15`), `cosmology_factor(Omega_m, H0)`,
+  `omega_m_cb`, `filtering_wavenumber(sigT2_nodes, sigT2_hold, q, factor, xp)`, `filtering_wavenumber_from_history`,
+  `snapshot_history` (sigT^2 linear in z).
+- `arinyo_gp_jax.py`: JAX GP training tools (kernels, means, closed-form grouped LOO); `arinyo_gp_numerics.py`: frozen NumPy/JAX
+  mean of both GP bundles (`ArinyoGPNumericalState.log_inputs`: inputs entering as logs).
 - `labels.py`: `DEFAULT_EMULATOR_KEY="forest_mpg_cinn"` (torch-free; default key of `P3DEmulator`, NOT of `load_emulator`).
 - `arinyo_gp.py`: `ArinyoGPConfig` (Matern nu, nugget `alpha`, `fit_amplitude`), `ArinyoGPTrainingData`,
   `prepare_arinyo_gp_training_data`, `split_groups`/`select_groups` (split by whole simulation, no leakage),
@@ -29,6 +43,9 @@ Maps 6 emulator inputs -> 8 Arinyo coefficients; `p1d.py` turns them into P1D fo
 ## Labels and inputs
 - `forest_mpg_gp`: default, deterministic (`uses_sampling=False`), trained on `arinyo_fixp3d` fits of 30 sims
   `mpg_0..mpg_29`; metadata `model_domain`: `kp_iMpc=0.7`, `kmax_3d_iMpc=4.5`, `kmax_1d_iMpc=6.0`, `zmax=4.6`.
+- `forest_mpg7`: 7 inputs (+ `kF_filt_Mpc`), trained on the joint-z fits (cut 4.5/6), hyperparameters by leave-one-out
+  ln P1D error; L1O P1D k 3-5.5 0.60/1.11/3.1 % (median/84th/max) vs 1.25/2.96/11.7 for forest_mpg_gp
+  (cup1d `scripts/validation/forestflow_gp7/`).
 - `forest_mpg_cinn`: cINN for 2025 paper figures; `forest_mpg`: deprecated legacy bundle (FutureWarning),
   domain from `_LEGACY_MODEL_DOMAINS` (kmax 4/4, zmax 4.1).
 - Inputs (order = `input_labels`): `Delta2_p`, `n_p` (linear power amplitude/slope at pivot `kp_iMpc=0.7` 1/Mpc),
