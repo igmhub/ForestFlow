@@ -30,7 +30,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-N_INPUT = 6
 JITTER = 1e-8
 KERNELS = ("matern52", "matern32", "matern12", "rbf")
 
@@ -94,10 +93,10 @@ def _design(x, xp=np, mean="linear"):
     raise ValueError(f"mean must be one of {MEANS}")
 
 
-def _unpack(log_theta, jnp):
+def _unpack(log_theta, jnp, n_input):
     """[log s, log l (6), log n, (log v (6) for the Bayesian linear term)] -> s^2, l, n^2, v or None."""
-    v = jnp.exp(log_theta[2 + N_INPUT:]) if log_theta.shape[0] > 2 + N_INPUT else None
-    return jnp.exp(2 * log_theta[0]), jnp.exp(log_theta[1:1 + N_INPUT]), jnp.exp(2 * log_theta[1 + N_INPUT]), v
+    v = jnp.exp(log_theta[2 + n_input:]) if log_theta.shape[0] > 2 + n_input else None
+    return jnp.exp(2 * log_theta[0]), jnp.exp(log_theta[1:1 + n_input]), jnp.exp(2 * log_theta[1 + n_input]), v
 
 
 def _gls(K, x, y, jnp, mean="linear"):
@@ -114,7 +113,7 @@ def neg_log_marginal(log_theta, x, y, kernel="matern52", mean="linear"):
     _, jnp = _jax()
     import jax.scipy.linalg as jsl
 
-    s2, ell, n2, v = _unpack(log_theta, jnp)
+    s2, ell, n2, v = _unpack(log_theta, jnp, x.shape[1])
     K = covariance(x, x, ell, s2, kernel, v, xp=jnp) + (n2 + JITTER) * jnp.eye(x.shape[0])
     L, r = _gls(K, x, y, jnp, mean)
     return 0.5 * r @ jsl.cho_solve((L, True), r) + jnp.sum(jnp.log(jnp.diag(L))) + 0.5 * x.shape[0] * np.log(2 * np.pi)
@@ -139,7 +138,7 @@ def loo_loss(log_theta, x, y, index, mask, kernel="matern52", mean="linear", wei
     jax, jnp = _jax()
     import jax.scipy.linalg as jsl
 
-    s2, ell, n2, v = _unpack(log_theta, jnp)
+    s2, ell, n2, v = _unpack(log_theta, jnp, x.shape[1])
     n = x.shape[0]
     w = jnp.ones(n) if weights is None else weights
     K = covariance(x, x, ell, s2, kernel, v, xp=jnp) + (n2 + JITTER) * jnp.eye(n)
@@ -240,31 +239,32 @@ def fit_output(x, y, n_restarts=2, seed=0, maxiter=300, noise_floor=1e-5, kernel
         f = jax.jit(jax.value_and_grad(lambda t: loo_loss(t, xj, yj, ij, mj, kernel, mean, wj)))
     else:
         raise ValueError("objective must be 'ml' or 'loo'")
+    n_input = x.shape[1]
     rng = np.random.default_rng(seed)
     best = None
-    starts = [np.r_[0.0, np.full(N_INPUT, np.log(3.0)), np.log(max(1e-2, 2 * noise_floor))]]
-    starts += [np.r_[rng.normal(0, 0.5), rng.normal(np.log(3.0), 0.7, N_INPUT),
+    starts = [np.r_[0.0, np.full(n_input, np.log(3.0)), np.log(max(1e-2, 2 * noise_floor))]]
+    starts += [np.r_[rng.normal(0, 0.5), rng.normal(np.log(3.0), 0.7, n_input),
                      rng.uniform(np.log(max(1e-4, noise_floor)), np.log(max(1e-1, 2 * noise_floor)))]
                for _ in range(n_restarts)]
     blin = mean == "blinear"
     if blin:
-        starts = [np.r_[s, np.full(N_INPUT, np.log(0.1))] for s in starts]
+        starts = [np.r_[s, np.full(n_input, np.log(0.1))] for s in starts]
     for s in starts:
         def fun(t):
             v, g = f(jnp.asarray(t))
             return float(v), np.asarray(g, float)
 
-        bounds = [(-5, 5)] + [(np.log(0.05), np.log(1e3))] * N_INPUT + [(np.log(noise_floor), np.log(1.0))]
+        bounds = [(-5, 5)] + [(np.log(0.05), np.log(1e3))] * n_input + [(np.log(noise_floor), np.log(1.0))]
         if blin:
-            bounds += [(np.log(1e-6), np.log(1e2))] * N_INPUT
+            bounds += [(np.log(1e-6), np.log(1e2))] * n_input
         res = minimize(fun, s, jac=True, method="L-BFGS-B", bounds=bounds, options={"maxiter": maxiter})
         if log is not None:
             log(f"    start -> {objective} {res.fun:.5g} ({res.nit} it, {res.message})")
         if best is None or res.fun < best.fun:
             best = res
     t = best.x
-    amplitude2, ell, noise2 = float(np.exp(2 * t[0])), np.exp(t[1:1 + N_INPUT]), float(np.exp(2 * t[1 + N_INPUT]))
-    lv = np.exp(t[2 + N_INPUT:]) if blin else None
+    amplitude2, ell, noise2 = float(np.exp(2 * t[0])), np.exp(t[1:1 + n_input]), float(np.exp(2 * t[1 + n_input]))
+    lv = np.exp(t[2 + n_input:]) if blin else None
     beta, w = posterior(x, y, amplitude2, ell, noise2, mean=mean, kernel=kernel, linear_var=lv)
     return OutputGP(amplitude2, ell, noise2, beta, w, float(best.fun), kernel, objective, mean, lv)
 
