@@ -15,6 +15,12 @@ from summarize import MODELS
 
 def inner_score(data, path, config):
     with np.load(path / "predictions.npz") as fit:
+        if "inner" in fit and config["stage"] == "E":
+            # Written by run_fold.py: loss E of every inner box and band at the accepted point.
+            value = float(fit["inner"].mean())
+            loss = json.loads((path / "convergence.json").read_text())["loss"]
+            np.testing.assert_allclose(value, loss, rtol=2e-6, err_msg=str(path))
+            return value, len(fit["point"])
         x, point = fit["x_train"], fit["point"]
         alpha, scale = fit["alpha"], fit["scale"]
     dim = x.shape[1]
