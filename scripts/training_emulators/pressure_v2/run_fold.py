@@ -189,6 +189,11 @@ class Fold:
             attempts([(f"cma{seed}", f"cma{seed}", "evolve", p, seed)
                       for (_, p), seed in zip(spare, (872, 981))])
             polish()
+        if independent() < 2:  # several competing minima: search wider, with the same acceptance rule
+            seeds = (1093, 2741, 3359, 4177)
+            attempts([(f"cma{seed}", f"cma{seed}", "evolve", p, seed) for seed, (_, p) in zip(seeds, spare)]
+                     + [(f"sobol{i}", f"sobol{i}", "descend", p) for i, p in spare])
+            polish()
         report = None
         for turn in range(6):
             lowest, good = solver.passing(records)
