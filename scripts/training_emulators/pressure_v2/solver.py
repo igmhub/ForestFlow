@@ -59,11 +59,16 @@ def descend(problem, start, maxiter=500, restarts=3):
 
 
 def hessian(problem, point, free, step=3e-3):
-    """Central differences of the analytic gradient over the free coordinates."""
+    """Central differences of the analytic gradient over the free coordinates.
+
+    Near a bound the step shrinks with the distance to it: mixture weights of order 1e-3 set their own scale.
+    """
     columns = []
     for j in np.flatnonzero(free):
         up, down = point.copy(), point.copy()
-        up[j], down[j] = min(point[j] + step, problem.high[j]), max(point[j] - step, problem.low[j])
+        room = max(min(point[j] - problem.low[j], problem.high[j] - point[j]), 1e-7)
+        h = min(step, 0.1 * room)
+        up[j], down[j] = min(point[j] + h, problem.high[j]), max(point[j] - h, problem.low[j])
         columns.append((problem.evaluate(up)[1] - problem.evaluate(down)[1])[free] / (up[j] - down[j]))
     matrix = np.array(columns)
     return (matrix + matrix.T) / 2

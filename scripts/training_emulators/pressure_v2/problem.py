@@ -129,6 +129,13 @@ class Problem:
         low[: self.dim], high[: self.dim] = np.log([0.3, 30])
         return qmc.scale(unit, low, high)
 
+    def wide_starts(self):
+        """Independent starts over long lengths and the full nugget range, outside the box of ``sobol_starts``."""
+        unit = qmc.Sobol(len(self.low), scramble=True, seed=983).random_base2(5)
+        low, high = self.low.copy(), self.high.copy()
+        low[: self.dim], high[: self.dim] = np.log([1.0, 600.0])
+        return qmc.scale(unit, low, high)
+
     def transfer(self, point, source):
         """Start from the optimum of another candidate of the same fold and inputs (previous stage or kernel)."""
         other = Problem.layout(source)

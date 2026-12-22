@@ -48,7 +48,7 @@ def work(spec, task, *args):
         value, gradient = problem.evaluate(args[0])
         return float(value), solver.projected(np.asarray(args[0]), gradient, problem.low, problem.high)
     if task == "starts":
-        return problem.designed_starts(), problem.sobol_starts()
+        return problem.designed_starts(), problem.sobol_starts(), problem.wide_starts()
     if task == "transfer":
         return problem.transfer(np.asarray(args[0]), args[1])
     if task == "control":
@@ -115,7 +115,7 @@ class Fold:
             if done["accepted"]:
                 return done
         tick = time.monotonic()
-        starts, spares = self.call(spec, "starts").result()
+        starts, spares, wide = self.call(spec, "starts").result()
         old = [(d, json.loads(p.read_text())) for m, d in self.legacy if spec.matches(m)
                for p in sorted(d.glob("start_*.json"))]
         records = []
@@ -188,6 +188,9 @@ class Fold:
         if independent() < 2:
             attempts([(f"cma{seed}", f"cma{seed}", "evolve", p, seed)
                       for (_, p), seed in zip(spare, (872, 981))])
+            polish()
+        if independent() < 2:  # the RBF optimum often has lengths of 100-400, beyond the box of the plan
+            attempts([(f"wide{i}", f"wide{i}", "descend", p) for i, p in enumerate(wide)])
             polish()
         if independent() < 2:  # several competing minima: search wider, with the same acceptance rule
             seeds = (1093, 2741, 3359, 4177)
