@@ -31,6 +31,11 @@ class ArinyoGPNumericalState:
     length_scale: object
     # inputs entering the standardization as their logarithm (forest_mpg_gp: Delta2_p only)
     log_inputs: tuple[bool, ...] = (True, False, False, False, False, False)
+    # correlation function: "matern52" or "rbf" (exp(-r^2 / 2))
+    kernel: str = "matern52"
+    # per input, the index of the input it is divided by before the logarithm (None: used as it is), e.g.
+    # ln(kF_filt / kF); empty: no ratios
+    ratio_to: tuple = ()
 
 
 def export_numerical_state(emulator, *, xp=np) -> ArinyoGPNumericalState:
@@ -72,11 +77,21 @@ def export_numerical_state(emulator, *, xp=np) -> ArinyoGPNumericalState:
     )
 
 
+def transform_columns(physical, log_inputs, ratio_to=(), *, xp=np):
+    """Inputs before standardization: divided by another input (``ratio_to``), then the logarithm (``log_inputs``)."""
+    columns = []
+    for i, log in enumerate(log_inputs):
+        column = physical[..., i]
+        if ratio_to and ratio_to[i] is not None:
+            column = column / physical[..., ratio_to[i]]
+        columns.append(xp.log(column) if log else column)
+    return xp.stack(columns, axis=-1)
+
+
 def transformed_inputs(physical, state: ArinyoGPNumericalState, *, xp=np):
     """Match ``Transf_data.transf_stand(..., type_stand='input')`` (log of the ``log_inputs``, then standardize)."""
     physical = xp.asarray(physical)
-    transformed = xp.stack(tuple(xp.log(physical[..., i]) if log else physical[..., i]
-                                 for i, log in enumerate(state.log_inputs)), axis=-1)
+    transformed = transform_columns(physical, state.log_inputs, state.ratio_to, xp=xp)
     return (transformed - state.input_mean) / state.input_std
 
 
@@ -97,11 +112,16 @@ def posterior_mean_from_transformed(x, state: ArinyoGPNumericalState, *, xp=np):
     flat = x.reshape((-1, len(state.input_labels)))
     delta = (flat[:, None, :] - state.X_train[None, :, :]) / state.length_scale
     r2 = xp.sum(delta * delta, axis=-1)
-    r = xp.sqrt(xp.where(r2 > 0, r2, 1.0))
-    a = xp.sqrt(5.0)
-    kernel = state.kernel_constant * xp.where(
-        r2 > 0, (1.0 + a * r + 5.0 * r2 / 3.0) * xp.exp(-a * r), 1.0
-    )
+    if state.kernel == "rbf":
+        kernel = state.kernel_constant * xp.exp(-0.5 * r2)
+    elif state.kernel == "matern52":
+        r = xp.sqrt(xp.where(r2 > 0, r2, 1.0))
+        a = xp.sqrt(5.0)
+        kernel = state.kernel_constant * xp.where(
+            r2 > 0, (1.0 + a * r + 5.0 * r2 / 3.0) * xp.exp(-a * r), 1.0
+        )
+    else:
+        raise ValueError(f"unknown GP kernel {state.kernel!r}")
     mean = kernel @ state.alpha_coefficients
     mean = mean * state.y_train_std + state.y_train_mean
     return mean.reshape(x.shape[:-1] + (len(state.output_labels),))
