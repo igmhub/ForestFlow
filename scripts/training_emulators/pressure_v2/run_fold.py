@@ -77,6 +77,11 @@ def finalize(problem, folder, good):
     return tie
 
 
+def problem_starts(points, n=24):
+    """Points between consecutive pairs of the wide sequence: not used by any descent."""
+    return [(points[2 * i] + points[2 * i + 1]) / 2 for i in range(n)]
+
+
 def write(path, content):
     temporary = path.with_suffix(f".{os.getpid()}.tmp")
     temporary.write_text(json.dumps(content, indent=1, allow_nan=False))
@@ -199,6 +204,10 @@ class Fold:
             polish()
         if independent() < 2:
             attempts([(f"wide{i}", f"wide{i}", "descend", p) for i, p in enumerate(wide) if i >= 32])
+            polish()
+        if independent() < 2:  # last resort: 24 global searches, each from its own point
+            attempts([(f"cma{5000 + i}", f"cma{5000 + i}", "evolve", p, 5000 + i)
+                      for i, p in enumerate(problem_starts(wide))])
             polish()
         report = None
         for turn in range(6):

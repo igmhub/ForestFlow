@@ -63,25 +63,30 @@ def hessian(problem, point, free, step=3e-3):
 
     Near a bound the step shrinks with the distance to it: mixture weights of order 1e-3 set their own scale.
     """
-    columns = []
+    columns, steps = [], []
     for j in np.flatnonzero(free):
         up, down = point.copy(), point.copy()
         room = max(min(point[j] - problem.low[j], problem.high[j] - point[j]), 1e-7)
         h = min(step, 0.1 * room)
         up[j], down[j] = min(point[j] + h, problem.high[j]), max(point[j] - h, problem.low[j])
         columns.append((problem.evaluate(up)[1] - problem.evaluate(down)[1])[free] / (up[j] - down[j]))
-    matrix = np.array(columns)
-    return (matrix + matrix.T) / 2
+        steps.append(h)
+    matrix, steps = np.array(columns), np.array(steps)
+    # Average the two estimates of a cross term only for equal steps; otherwise keep the one with the smaller step.
+    smaller = steps[:, None] < steps[None, :]
+    return np.where(smaller, matrix, np.where(smaller.T, matrix.T, (matrix + matrix.T) / 2))
 
 
 def newton(problem, start, maxiter=15):
     """Projected Newton iterations. Ends flat directions that L-BFGS-B leaves when roundoff stops its line search."""
     tick = time.monotonic()
     point = np.clip(np.asarray(start, dtype=float), problem.low, problem.high)
+    # Snap coordinates that stopped within roundoff of a bound, so that they can be held there.
+    point = np.where(point - problem.low < 1e-7, problem.low, np.where(problem.high - point < 1e-7, problem.high, point))
     value, gradient = problem.evaluate(point)
     if not np.isfinite(value):
         return record(problem, start, point, "newton", False, "undefined objective at the start", 1, tick)
-    slack = max(1e-9, 3 * noise_level(problem, point))
+    slack = max(1e-8, 10 * noise_level(problem, point))  # roundoff of the loss; the acceptance rule is in probe()
     norm = projected(point, gradient, problem.low, problem.high)
     message, nfev = "iteration limit", 6
     for _ in range(maxiter):
@@ -100,7 +105,9 @@ def newton(problem, start, maxiter=15):
             new, slope = problem.evaluate(trial)
             nfev += 1
             size = projected(trial, slope, problem.low, problem.high)
-            if new < value - slack or (new <= value + slack and size < 0.9 * norm):
+            # ``size`` saturates at the distance to a bound, so progress is judged on the free gradient itself.
+            if new < value - slack or (new <= value + slack and (
+                    size < 0.9 * norm or np.max(np.abs(slope[free])) < 0.5 * np.max(np.abs(gradient[free])))):
                 point, value, gradient, norm = trial, new, slope, size
                 break
         else:
