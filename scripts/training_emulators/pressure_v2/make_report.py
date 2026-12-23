@@ -17,6 +17,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from cup1d.models.igm.mean_flux_measurements import get_mean_flux_measurements
+
 from campaign_status import FOLDS, STAGE_E
 
 MODELS = {"kF": r"$k_F$", "kF_kFfilt": r"$k_F+k_{\rm F,filt}$", "kF_u0": r"$k_F+u_0$"}
@@ -167,12 +169,23 @@ def main():
             style = dict(color="0.75", lw=0.8) if name in BOXES else dict(color="#009e73" if "central" in name else "#cc3311", lw=2.2, label=name)
             axes[0].plot(*zip(*rows), **style)
     axes[0].plot([], [], color="0.75", label="30 training boxes")
-    axes[0].set(xlabel="z", ylabel=r"$T_0$ [$10^4$ K]"); axes[0].legend(frameon=False, fontsize=8)
+    zv, best, low, high = np.loadtxt(Path(__file__).parent / "villasenor22_T0.csv", delimiter=",", skiprows=2).T
+    axes[0].fill_between(zv, low / 1e4, high / 1e4, color="#7b5ea7", alpha=0.35, lw=0, label="Villasenor+22 (95%)")
+    axes[0].plot(zv, best / 1e4, color="#7b5ea7", lw=1.2)
+    seen = get_mean_flux_measurements()[0]
+    axes[0].errorbar(seen["z"], seen["T0"] / 1e4, seen["T0_err"] / 1e4, fmt="o", color="k", ms=4.5, capsize=2, zorder=5,
+                     label=r"Gaikwad+21 (1$\sigma$)")
+    axes[0].set(xlabel="z", ylabel=r"$T_0$ [$10^4$ K]", ylim=(0.5, 2.25), title="Temperature at mean density")
+    axes[0].legend(frameon=False, fontsize=8, ncol=2, loc="upper left")
     snapshot = lambda values, name: [np.sqrt(np.mean(values[(group == name) & nominal & (z == zi)]**2)) for zi in order]
+    typical = 100 * (pred["fixp3d", "kF_kFfilt"] / fit - 1)
+    band = np.array([np.percentile(np.sqrt((typical[cube & nominal & (z == zi)]**2).mean(1)), [50, 90]) for zi in order])
+    axes[1].fill_between(order, band[:, 0], band[:, 1], color=COLORS["kF_kFfilt"], alpha=0.18, lw=0,
+                         label=r"left-out boxes, 50–90%, $k_F+k_{\rm F,filt}$")
     for model in MODELS:
         axes[1].plot(order, snapshot(100 * (pred["fixp3d", model] / fit - 1), "mpg_reio"), "o-", ms=4, color=COLORS[model], label=MODELS[model])
     axes[1].plot(order, snapshot(100 * (fit / sim - 1), "mpg_reio"), "k--", label="Arinyo fit vs simulation")
-    axes[1].set(xlabel="z", ylabel="RMS P1D error, mpg_reio [%]"); axes[1].legend(frameon=False, fontsize=8)
+    axes[1].set(xlabel="z", ylabel="RMS P1D error, mpg_reio [%]", ylim=(0, 5.6), title="Emulator error"); axes[1].legend(frameon=False, fontsize=8)
     columns = [3, 4, 5]
     distance = {s: [] for s in STRESS}
     spread = []
@@ -185,10 +198,12 @@ def main():
         for s in STRESS:
             distance[s].append(far(train, base["raw"][(group == s) & (z == zi)][0, columns]))
     spread = np.array(spread)
-    axes[2].fill_between(order, spread[:, 0], spread[:, 1], color="0.85", label="held-out boxes, 50–90%")
+    axes[2].fill_between(order, spread[:, 0], spread[:, 1], color="0.85", label="left-out boxes, 50–90%")
     for s, color in zip(STRESS, ("#009e73", "#56b4e9", "#cc3311")):
         axes[2].plot(order, distance[s], "o-", ms=4, color=color, label=s)
-    axes[2].set(xlabel="z", ylabel="distance from training center\n(sigT, gamma, kF; Mahalanobis)"); axes[2].legend(framealpha=1, fontsize=8, loc="upper right", bbox_to_anchor=(1, 0.52))
+    axes[2].set(xlabel="z", ylabel="distance from training center\n(sigT, gamma, kF; Mahalanobis)", ylim=(0, 3.9),
+                title="Position of the inputs (not an error)")
+    axes[2].legend(frameon=False, fontsize=8, ncol=2, loc="upper right")
     fig.savefig(out / "mpg_reio.png", dpi=200); plt.close(fig)
 
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True, layout="constrained")

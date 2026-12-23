@@ -13,13 +13,42 @@ no mean correction to the Arinyo model.
   in the weighted mpg_reio score.
 - **Keep the `arinyo_fixp3d` targets.** The joint-redshift fits (targets of `forest_mpg7a`) are not
   significantly better against the simulations in any band, and slightly worse in most.
-- **Recommended candidate:** kF + kF_filt entering as ln(kF_filt/kF), Matern-5/2, constant mean, tuned nugget,
-  `arinyo_fixp3d` targets. It is what the inner loss selects for the full suite and in 22 of 30 folds. This choice of
+- **No emulator is selected yet.** The best alternatives still have to be compared on the recovery of cosmological
+  parameters. **Best candidate so far on P1D accuracy:** kF + kF_filt entering as ln(kF_filt/kF), Matern-5/2, constant mean, tuned nugget,
+  `arinyo_fixp3d` targets. It is what the tuning loss selects with all 30
+  boxes, and in 22 of the 30 leave-one-out repetitions. This choice of
   kF_filt over u0 rests on small scales and on kF_filt being available already as a sampled cup1d parameter, not on a
   significant difference.
 - **The gain over the `forest_mpg7a` recipe is small:** -0.08% against the simulations (95% -0.26 to +0.10) for the
   selection procedure. With the ratio kernel in every fold it is -0.15% (-0.30 to +0.01), better in 22 of 30 boxes.
-- **mpg_reio stays at 1.8%** whatever the pressure input, concentrated at z = 2-3.25 (see below).
+- **mpg_reio stays at 1.8%** whatever the pressure input, concentrated at z = 2-3.25. This matters: of all the boxes, mpg_reio
+  is the one whose temperature history agrees best with observations (see below).
+
+## How to read this page
+
+- **Box:** one simulation. The suite has 30 training boxes with different cosmologies and gas histories (`mpg_0` to
+  `mpg_29`), each with 11 redshifts and 5 rescalings of the mean flux. Three more boxes are never used for training:
+  `mpg_central` (center of the parameter space), `mpg_seed` (same as central, other random phases) and `mpg_reio`
+  (another reionization history).
+- **Left-out ("held-out") error:** train the emulator with 29 boxes, predict the 30th, compare. It is repeated 30 times
+  so that each box is left out once. Each repetition is a **fold**.
+- **Tuning ("inner") loss:** the emulator has free settings, such as the correlation length of each input. In each fold
+  they are chosen without looking at the left-out box: the same leave-one-out game is played among the remaining 29
+  boxes (leave one out, predict it from 28), and the settings with the smallest mean squared error win. That mean squared
+  error is the inner loss. The kernel is also chosen with it.
+- **RMS error:** the root of the mean squared relative P1D error, 100 (emulator/reference - 1), in percent.
+- **Pooled RMS:** one RMS for the whole suite. All squared errors of the 30 left-out boxes, 11 redshifts and k bins of the
+  band are put together, averaged, and the root is taken at the end. It is not the average of the 30 box errors: squaring
+  gives large weight to the few worst boxes. The **median box** describes a typical box instead.
+- **Kernel:** the function that says how fast the emulated quantity may vary with the inputs. RBF is the smoothest,
+  Matern-5/2 is rougher and Matern-3/2 rougher still. "Mixture" is a weighted sum of a kernel that sees the added pressure
+  input and one that does not.
+- **kF, kF_filt, u0:** kF is the pressure smoothing scale measured in the snapshot. kF_filt is the filtering scale
+  calculated from the thermal history up to that redshift, and u0 the heat injected per unit mass up to then.
+- **Ratio kF_filt/kF:** the emulator gets ln(kF_filt/kF) as its second pressure input instead of ln(kF_filt); kF itself
+  stays as an input. The information is the same, but kF and kF_filt are strongly correlated, so giving both means
+  giving nearly the same number twice. The ratio carries only what kF_filt adds to kF, and has its own correlation length.
+- **Stages A to E:** successive versions of the training, each changing one ingredient (see "Kernels and training loss").
 
 ## Data and validation
 
@@ -32,11 +61,11 @@ emulator; after that neither it nor mpg_seed (same cosmology) is an independent 
 Errors are RMS of P1D emulator/reference - 1 over 64 log-spaced k in 0.1-5.5/Mpc at nominal mean flux. "vs fit" uses the
 P1D of the Arinyo fit; "vs simulation" the measured P1D, the only fair reference between the two target sets.
 
-## Held-out accuracy (kernel selected in each fold, `arinyo_fixp3d`)
+## Accuracy on left-out boxes (kernel selected in each fold, `arinyo_fixp3d`)
 
 RMS error vs fit [%]:
 
-| Inputs | k 0.1-1 | 1-3 | 3-5.5 | all | median box | p90 box | worst box | central | seed | reio |
+| Inputs | k 0.1-1 | 1-3 | 3-5.5 | all | median box | 90% of boxes below | worst box | central | seed | reio |
 |---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|
 | kF | 0.88 | 0.90 | 1.77 | 1.07 | 0.65 | 1.48 | 3.14 (mpg_22) | 0.62 | 0.57 | 2.35 |
 | kF + kF_filt | 0.85 | 0.97 | 1.27 | 0.96 | 0.47 | 1.57 | 2.88 (mpg_13) | 0.19 | 0.38 | 1.84 |
@@ -44,7 +73,10 @@ RMS error vs fit [%]:
 
 ![Held-out boxes](figures/held_out_boxes.png)
 
-Paired differences of the pooled RMS [%], 95% interval from 5000 bootstraps of the 30 boxes:
+**Is one set of inputs really better than another?** Each entry below is the pooled RMS of the first option minus that of
+the second, in percent of P1D. Negative means that the first is more accurate. For example, at k = 3-5.5/Mpc kF + kF_filt has
+1.27% and kF alone 1.77%, so the difference is -0.49% (from unrounded values). The brackets give the 95% interval; if it
+contains zero, the 30 boxes cannot tell the two options apart.
 
 | Difference | k 0.1-1 | 1-3 | 3-5.5 | all |
 |---|---|---|---|---|
@@ -52,12 +84,25 @@ Paired differences of the pooled RMS [%], 95% interval from 5000 bootstraps of t
 | u0 - kF | -0.11 (-0.34, 0.08) | -0.04 (-0.20, 0.10) | -0.29 (-0.56, 0.03) | -0.14 (-0.29, 0.03) |
 | kF_filt - u0 | 0.08 (-0.12, 0.25) | 0.12 (-0.11, 0.30) | -0.20 (-0.49, 0.08) | 0.02 (-0.19, 0.21) |
 
-The folds share training boxes, so the intervals describe the scatter of this suite; they are not exact tests.
+**How the interval is obtained (bootstrap):** draw 30 boxes at random from the 30, with repetition, so that some appear
+twice and others not at all. Calculate the pooled RMS of both options on that same draw and subtract. Repeat 5000 times
+and take the range that contains the central 95% of the differences. Whole boxes are drawn, never single redshifts or
+k bins, because errors within a box are strongly correlated. No emulator is retrained. The interval answers: how much would
+this difference change with another set of boxes? It is approximate, because the 30 emulators share most of their training
+boxes.
 
-DR1 + HIRES covariance-weighted squared error (`DR1hires_A_mpg7a.yaml`, nominal flux, no nuisance refit; beyond 5.5/Mpc
-the last residual is held constant):
+**What do these errors mean for the data?** The next table weights the errors with the DR1 + HIRES measurement. For each box,
+the emulator error (emulator minus reference P1D) is interpolated to the redshifts and k bins of the measurement, giving a
+vector r, and the score is r^T C^-1 r with C the covariance of the data. It is the chi2 that the emulator error alone would
+add if the data were that box without noise. Zero is perfect, and errors where the data are precise count more.
 
-| Inputs | median box | p90 box | central | seed | reio | median vs simulation | reio vs simulation |
+- *Nominal flux:* only the original mean flux of each box, not the 5 rescalings.
+- *No nuisance refit:* the emulator error enters as it is. In a real fit, the IGM, contaminant and cosmological parameters
+  would move and absorb part of it, so the chi2 left over would be smaller. The score does not say whether the absorbed
+  part biases the cosmology. Only the recovery test does.
+- *Beyond 5.5/Mpc:* the comparison stops there, but some data go further; there the error is kept at its last value.
+
+| Inputs | median box | 90% of boxes below | central | seed | reio | median, vs simulation | reio, vs simulation |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | kF | 15.3 | 123.9 | 8.4 | 6.0 | 243.0 | 137.7 | 385.1 |
 | kF + kF_filt | 8.2 | 70.2 | 1.9 | 10.1 | 303.3 | 125.6 | 462.6 |
@@ -89,8 +134,13 @@ to emulate. The recipe row is `forest_mpg7a` without mpg_central in training and
 
 ## Kernels and training loss
 
-Mean losses over the 30 folds [%^2], `arinyo_fixp3d`; "inner" is what the selection sees, "held-out" the same loss on
-the box left out:
+How well does each kernel do, and would we have picked it without looking at the left-out boxes? Both columns are mean
+squared P1D errors in %^2, with the three k bands weighted equally, averaged over the 30 repetitions (`arinyo_fixp3d`):
+
+- **inner:** error among the 29 boxes available for tuning. It is used to choose the settings and the kernel.
+- **held-out:** error on the box left out, never used for any choice. It is the honest estimate of the accuracy.
+
+The kernel is chosen with the first column only; the lowest value there is the ratio kF_filt/kF (0.49):
 
 | Inputs | Kernel | inner | held-out |
 |---|---|---:|---:|
@@ -119,22 +169,64 @@ the box left out:
 
 ## mpg_reio
 
+mpg_reio has a later He II reionization than the 30 training boxes, so it tests whether the emulator can extrapolate to a
+different thermal history.
+
 ![mpg_reio](figures/mpg_reio.png)
 
+- **Left, temperature history.** Gray: training boxes. Black points: Gaikwad+21. Purple: best fit and 95% interval of
+  Villasenor+22, a model fitted to the flux power spectrum and He II opacity (read from their Figure 11, because no
+  table is given; reading the Gaikwad+21 points from the same figure returns the published values to about 0.1%).
+- **Middle, emulator error.** RMS over k of the P1D error of mpg_reio. Blue band: the same error for the left-out training
+  boxes with kF + kF_filt, from the median to the 90th percentile. Dashed: error of the Arinyo fit itself.
+- **Right, position of the inputs. This is not an error.** It says how far (sigT, gamma, kF) of a box is from the center of
+  the training boxes at that redshift, in units of their scatter and taking their correlations into account. The gray
+  band is the same for the left-out training boxes.
+
+### Is mpg_reio realistic?
+
+**Yes, more than the training boxes.** Its T0 peaks at z = 3.0, as in both observational results, while all 30 training
+boxes peak at z = 3.5. chi2 of T0 against the 10 points of Gaikwad+21, without correlations between redshifts:
+
+| Box | chi2 of T0 | with free overall T0 factor | factor | chi2 of gamma |
+|---|---:|---:|---:|---:|
+| mpg_reio | 19.9 | 6.6 | 0.90 | 16.8 |
+| next best box (mpg_23) | 32.4 | 32.0 | 1.02 | 150.1 |
+| mpg_central | 33.3 | 32.8 | 1.02 | 26.0 |
+
+- mpg_reio has the lowest T0 chi2 of the 33 boxes. Most of its chi2 comes from z = 3.4-3.8, where it is 2 to 3 sigma
+  too hot. With 10% lower T0 its shape agrees well, and no other shape does (next best 27.5).
+- It is 5-12% hotter than Villasenor+22 at all redshifts, at or above the upper edge of their 95% interval, but with the same
+  shape.
+- This tests T0 and gamma only, not the mean flux or the pressure smoothing.
+
+**So mpg_reio is not an exotic case.** The emulator is least accurate for the thermal history that observations prefer.
+
+### Size and origin of the error
+
+RMS over all k, kF + kF_filt [%]. "Excess" is what must be added in quadrature to the pooled left-out error to
+reach the one of mpg_reio:
+
+| z | 2.0 | 2.25 | 2.5 | 2.75 | 3.0 | 3.25 | 3.5 | 3.75 | 4.0 | 4.25 | 4.5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| mpg_reio | 1.95 | 2.73 | 2.88 | 2.74 | 2.33 | 1.52 | 0.54 | 0.10 | 0.48 | 0.84 | 1.03 |
+| left-out boxes, pooled | 1.53 | 1.03 | 0.80 | 0.71 | 0.78 | 0.82 | 0.83 | 0.75 | 0.68 | 0.67 | 1.45 |
+| excess | 1.21 | 2.52 | 2.77 | 2.64 | 2.19 | 1.28 | 0 | 0 | 0 | 0.51 | 0 |
+
+- **The excess is large, not slight:** at z = 2.25-3 the error is 2.6 to 3.9 times the pooled left-out error, and at
+  z = 2.5-2.75 it is larger than for any training box. From z = 3.5 the error is normal.
+- **It is coherent.** With kF + kF_filt the P1D at k < 1/Mpc is predicted 3.2 to 3.6% too low at z = 2.25-2.75; at
+  k > 3/Mpc the error changes from +2% at z = 2 to -4.5% at z = 3.
 - **The Arinyo model is not the limit:** it fits mpg_reio to 0.97 / 0.53 / 0.43% in the three bands, as well as the
   training boxes.
-- **He II reionization happens later than in the training set.** All 30 boxes have their maximum T0 at z = 3.5,
-  mpg_reio at z = 3.0. At z = 2.25-2.75 its (sigT, gamma, kF) lies beyond about 90% of held-out boxes from the
-  center of the suite: hotter, and with less pressure smoothing, than boxes with otherwise similar inputs.
-  The emulator error follows that excursion (2-3% with a pressure input, up to 4% with kF alone) and is below about 1%
-  at z >= 3.5.
-- **Mean flux is not the cause**, although mpg_reio exceeds the training range at fixed redshift for z >= 2.75: the error
-  falls below about 1% at z >= 3.5, where mpg_reio is still outside that range.
-- Snapshot-level inputs do register the different history, but the suite has few examples of that combination. This is an
-  inference from one simulation, which may differ in other aspects of its UV background; the identity of the UVB table
-  used for its kF_filt and u0 is unverified.
-- With the kF_filt of `forest_mpg7a` (fitted z_rei, 2-6% lower) the error at k > 3/Mpc drops from 2.5 to 1.8%
-  (Matern-5/2) and the overall one from 1.88 to 1.84%.
+- **Probable cause:** at z = 2.25-2.75 the gas is hotter, and has less pressure smoothing, than in training boxes with
+  otherwise similar inputs (right panel). The snapshot-level inputs do register this, but the suite has few such cases.
+  It is an inference from one box, which may differ in other aspects of its UV background; the UVB table used for its
+  kF_filt and u0 is unverified.
+- **Mean flux is not the cause:** mpg_reio is above the training range for z >= 2.75, but the error is normal at z >= 3.5,
+  where it is still above.
+- With the kF_filt of `forest_mpg7a` (2-6% lower) the error at k > 3/Mpc drops from 2.5 to 1.8% (Matern-5/2), and over
+  all k from 1.88 to 1.84%.
 
 ## Convergence
 
@@ -172,7 +264,8 @@ starts agree within 0.1% in loss, and no probe around the optimum (coordinates +
 ## Limits
 
 - 30 boxes; the pooled RMS is dominated by a few boxes near the edge of the suite (mpg_13, mpg_22, mpg_29).
-- The hypercube never varies the timing of He II reionization: its errors do not include that effect.
+- The training boxes never vary the timing of He II reionization, and all have their T0 peak too early (z = 3.5;
+  observed 3.0). Their errors do not include that effect.
 - Every reference has the noise of one simulation box.
 
 ## Reproduce
