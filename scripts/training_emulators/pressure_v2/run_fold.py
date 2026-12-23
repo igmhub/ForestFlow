@@ -190,12 +190,15 @@ class Fold:
                       for (_, p), seed in zip(spare, (872, 981))])
             polish()
         if independent() < 2:  # the RBF optimum often has lengths of 100-400, beyond the box of the plan
-            attempts([(f"wide{i}", f"wide{i}", "descend", p) for i, p in enumerate(wide)])
+            attempts([(f"wide{i}", f"wide{i}", "descend", p) for i, p in enumerate(wide[:32])])
             polish()
         if independent() < 2:  # several competing minima: search wider, with the same acceptance rule
             seeds = (1093, 2741, 3359, 4177)
             attempts([(f"cma{seed}", f"cma{seed}", "evolve", p, seed) for seed, (_, p) in zip(seeds, spare)]
                      + [(f"sobol{i}", f"sobol{i}", "descend", p) for i, p in spare])
+            polish()
+        if independent() < 2:
+            attempts([(f"wide{i}", f"wide{i}", "descend", p) for i, p in enumerate(wide) if i >= 32])
             polish()
         report = None
         for turn in range(6):
