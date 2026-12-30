@@ -55,8 +55,8 @@ no mean correction to the Arinyo model.
 30 hypercube boxes x 11 redshifts x 5 mean-flux rescalings (1650 rows). Each outer fold leaves out one box with all its
 rescalings; the hyperparameters and the kernel are chosen from the leave-one-box-out loss of the other 29. mpg_central,
 mpg_seed and mpg_reio are predicted by the fit to all 30 boxes and enter no choice. They had been looked at in earlier
-work, so they are stress tests, not blind tests. mpg_central is to be added to the training set of the production
-emulator; after that neither it nor mpg_seed (same cosmology) is an independent test.
+work, so they are stress tests, not blind tests. mpg_central is in the training set of the production
+emulator, forest_mpg_u0 (`production.py`, last section); there neither it nor mpg_seed (same cosmology) is an independent test.
 
 Errors are RMS of P1D emulator/reference - 1 over 64 log-spaced k in 0.1-5.5/Mpc at nominal mean flux. "vs fit" uses the
 P1D of the Arinyo fit; "vs simulation" the measured P1D, the only fair reference between the two target sets.
@@ -283,3 +283,36 @@ python make_report.py $CAMPAIGN $CAMPAIGN/results/report --histories mpg_thermal
 Covariance scores: cup1d `scripts/validation/a_mpg7a/score_pressure_variants.py`. mpg_reio: `diagnose_reio.py`. Cost:
 26.9 CPU node-hours for both target sets. Outputs: `$SCRATCH/pressure_campaign` (fits, results, PROGRESS.md).
 The figures are not in git: `make_report.py` writes them, and `$SCRATCH/pressure_campaign/README.md` has them beside it.
+
+## Production emulator: forest_mpg_u0
+
+The configuration kF + u0, RBF, stage E, trained on the 30 boxes + mpg_central (31 x 55 rows): `production.py` (tasks in its docstring). The extra boxes enter as the
+hypercube ones, with the five mean-flux rescalings; the Arinyo fits of rescalings 1-4 come from `scripts/fit_p3d/fit_rescalings.py`
+(`data/best_arinyo/cabayol23_fixp3d_rescaled/`; it reproduces the P1D of the stored fits of mpg_0 and mpg_13 to 0.01% rms).
+
+Leave-one-out RMS over the 30 hypercube boxes [%], k 0.1-1 / 1-3 / 3-5.5 per Mpc:
+
+| training set | kernel tuned on the whole set | kernel re-tuned without each box |
+|---|---|---|
+| 30 boxes (forest_mpg7p_u0) | 0.56 / 0.56 / 0.86 | 0.79 / 0.84 / 1.39 |
+| **+ mpg_central (forest_mpg_u0)** | **0.53 / 0.56 / 0.78** | **0.64 / 0.68 / 1.01** |
+| + average of central and seed | 0.64 / 0.69 / 0.91 | |
+| + central + seed (kernel of + central) | 0.63 / 0.72 / 1.08 | |
+| + central + reio | 0.67 / 0.72 / 1.12 | |
+| + average + reio | 0.70 / 0.76 / 1.23 | |
+
+mpg_central left out: 0.12 / 0.20 / 0.27. The covariance files use the first column's convention with all 31 boxes. mpg_reio and mpg_seed stay out.
+
+## Control without u0: forest_mpg_kF (2026-12-29)
+
+The recipe and boxes of forest_mpg_u0 with the six inputs of forest_mpg_gp: kF, Matern-5/2 (lowest tuning loss: 0.980; RBF 1.046, Matern-3/2 1.034,
+all %^2), stage E, 30 boxes + mpg_central. `EMULATOR=forest_mpg_kF python production.py export C strict`. The tuning loss is the same from four starts.
+Leave-one-out RMS over the 30 hypercube boxes [%], k 0.1-1 / 1-3 / 3-5.5 per Mpc:
+
+| emulator | kernel tuned on the whole set | kernel re-tuned without each box |
+|---|---|---|
+| forest_mpg_kF | 0.61 / 0.63 / 1.44 | 0.79 / 0.81 / 1.72 |
+| forest_mpg_u0 | 0.53 / 0.56 / 0.78 | 0.64 / 0.68 / 1.01 |
+
+The stored errors of forest_mpg_gp are 2.74 / 2.96 / 3.68 (a few boxes dominate, mpg_28 14%). The covariance files of forest_mpg_kF use the second
+column, those of forest_mpg_u0 the first. It separates the effect of u0 from that of the new training; it does not replace forest_mpg_u0.

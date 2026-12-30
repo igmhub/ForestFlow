@@ -35,15 +35,18 @@ __all__ = ["EMULATOR_LABELS", "GP_EMULATOR_LABELS", "load_emulator", "load_l1o_e
 #: ``forest_mpg7b``: linear mean + residual GP on the six forest_mpg_gp inputs (:mod:`.arinyo_gp7b`, no blend);
 #: ``forest_mpg7ab``: the same on seven inputs with forest_mpg7a's filtering scale. Any ``forest_mpg7*`` label is an
 #: ``.npz`` bundle (``forest_mpg7p_ratio``, ``forest_mpg7p_u0``, ``forest_mpg7p_kfilt``: the pressure campaign,
-#: ``scripts/training_emulators/pressure_v2/export_bundles.py``); its class comes from the bundle's ``model`` tag.
-GP_EMULATOR_LABELS = ("forest_mpg_gp", "forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab")
-_NPZ_GP_LABELS = ("forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab")
+#: ``scripts/training_emulators/pressure_v2/export_bundles.py``), and so is ``forest_mpg_u0``, the production emulator
+#: with the configuration of forest_mpg7p_u0 and more training boxes (``pressure_v2/production.py``), and
+#: ``forest_mpg_kF``, its control without u0 (the six forest_mpg_gp inputs, same training boxes); the class comes from the bundle's ``model`` tag.
+GP_EMULATOR_LABELS = ("forest_mpg_gp", "forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab", "forest_mpg_u0",
+                      "forest_mpg_kF")
+_NPZ_GP_LABELS = ("forest_mpg7", "forest_mpg7a", "forest_mpg7b", "forest_mpg7ab", "forest_mpg_u0", "forest_mpg_kF")
 #: Labels of the emulators users are expected to choose between.
 EMULATOR_LABELS = (DEFAULT_EMULATOR_KEY,) + GP_EMULATOR_LABELS
 
 
 def _is_npz_gp(emulator_label: str) -> bool:
-    """forest_mpg7* labels (registered ones and trial variants such as forest_mpg7a_opt) are .npz bundles."""
+    """forest_mpg_u0, forest_mpg_kF and forest_mpg7* labels (registered ones and trial variants such as forest_mpg7a_opt) are .npz bundles."""
     return emulator_label in _NPZ_GP_LABELS or str(emulator_label).startswith("forest_mpg7")
 
 

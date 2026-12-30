@@ -5,7 +5,7 @@ Maps 6 emulator inputs -> 8 Arinyo coefficients; `p1d.py` turns them into P1D fo
 ## Modules
 - `loading.py`: `load_emulator(label="forest_mpg_gp", **kw)` single entry point; `load_l1o_emulator(label, idx, sim_label)`;
   `GP_EMULATOR_LABELS` (forest_mpg_gp, forest_mpg7, forest_mpg7a, forest_mpg7b), `EMULATOR_LABELS`, `gp_emulator_path(label)` ->
-  `data/gp_emulators/<label>.pkl`; every `forest_mpg7*` label (trial variants too, e.g. forest_mpg7a_opt) is an `.npz`
+  `data/gp_emulators/<label>.pkl`; `forest_mpg_u0` (production: kF + u0, 30 boxes + mpg_central), `forest_mpg_kF` (its control without u0) and every `forest_mpg7*` label (trial variants too, e.g. forest_mpg7a_opt) is an `.npz`
   bundle, `forest_mpg7b*` -> `ArinyoGP7bEmulator`, other `forest_mpg7*` -> `ArinyoGP7Emulator`.
 - `arinyo_gp7.py`: `ArinyoGP7Emulator` (forest_mpg7: 7 inputs, shared unit-amplitude Matern-5/2, zero mean, `.npz` bundle of
   arrays, `fit`/`evaluate`/`predict_physical(xp)`/`numerical_state`/`save`/`load`), `filtering_inputs(records, z_reion=None)` (training

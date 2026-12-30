@@ -87,3 +87,32 @@ def test_kernel_intercept_and_ratio_match_their_formula(tmp_path, kernel, ratio)
     expected = intercept + (np.exp(-0.5 * d2) if kernel == "rbf" else matern52(x, train, length)) @ weights
     expected[:, 0], expected[:, 4] = -np.exp(expected[:, 0]), np.exp(expected[:, 4])
     np.testing.assert_allclose(ArinyoGP7Emulator.load(tmp_path / "bundle.npz").predict_physical(phys), expected, rtol=1e-12)
+
+
+def test_forest_mpg_u0_is_an_npz_bundle():
+    """The production emulator is a registered .npz bundle; if present, trained on the 30 boxes + mpg_central."""
+    from pathlib import Path
+
+    from forestflow.emulator.loading import GP_EMULATOR_LABELS, gp_emulator_path, load_emulator
+
+    path = Path(gp_emulator_path("forest_mpg_u0"))
+    assert "forest_mpg_u0" in GP_EMULATOR_LABELS and path.name == "forest_mpg_u0.npz"
+    if path.is_file():
+        emulator = load_emulator("forest_mpg_u0")
+        assert len(emulator.metadata["groups"]) == 31 and "mpg_central" in emulator.metadata["groups"]
+        assert emulator.input_labels[-1] == "u0_eV_per_mp" and len(emulator.X_train) == 31 * 55
+
+
+def test_forest_mpg_kF_is_the_control_without_u0():
+    """Registered .npz bundle with the six forest_mpg_gp inputs and the training boxes of forest_mpg_u0."""
+    from pathlib import Path
+
+    from forestflow.emulator.loading import GP_EMULATOR_LABELS, gp_emulator_path, load_emulator
+
+    path = Path(gp_emulator_path("forest_mpg_kF"))
+    assert "forest_mpg_kF" in GP_EMULATOR_LABELS and path.name == "forest_mpg_kF.npz"
+    if path.is_file():
+        emulator = load_emulator("forest_mpg_kF")
+        assert len(emulator.metadata["groups"]) == 31 and "mpg_central" in emulator.metadata["groups"]
+        assert tuple(emulator.input_labels) == ("Delta2_p", "n_p", "mF", "sigT_Mpc", "gamma", "kF_Mpc")
+        assert len(emulator.X_train) == 31 * 55
